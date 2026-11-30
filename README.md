@@ -160,6 +160,21 @@ docker compose version
 
 The script follows Docker's official Ubuntu apt repository flow and installs `docker-ce`, `docker-ce-cli`, `containerd.io`, `docker-buildx-plugin`, and `docker-compose-plugin`.
 
+## RME Babyface Reset On WSL
+
+`rme-reset` recovers the RME Babyface Pro on the Windows host when audio crackles or stops, without breaking a running DAW. `chezmoi apply` installs it on WSL only and copies `bin/Reset-RME.ps1` to `%USERPROFILE%\bin`. Each run shows one UAC prompt on the Windows desktop.
+
+```bash
+rme-reset
+```
+
+It picks the mode from what is running:
+
+- **Live**: Studio One, or any process with the RME ASIO driver loaded, is running. It steps Buffer Size in Fireface USB Settings one notch larger and back, so the driver rebuilds its USB stream, then restarts Windows Audio (`Audiosrv`) for WDM playback such as the browser. It never restarts `AudioEndpointBuilder`: Windows MIDI Services (`midisrv`) depends on it, and restarting it kills Studio One's MIDI ports until Studio One restarts.
+- **Full**: nothing is running. It closes TotalMix FX and the tray app, stops the audio services, and restarts the Babyface and the UM-ONE with `pnputil` like a USB replug, then starts everything again.
+
+Studio One MIDI that is already dead only comes back with a Studio One restart: save, close Studio One, and run `rme-reset` again for the full reset. Exit code 2 means a device needs a physical replug: unplug the USB cable, wait 3 seconds, and plug it back in.
+
 ## Nix (optional)
 
 Nix is not part of the core bootstrap. Install it explicitly when a reproducible `nix develop` shell or optional Nix-managed tooling is wanted. The script uses the Determinate Nix Installer and supports macOS and WSL Ubuntu.

@@ -1,0 +1,34 @@
+{{- if and (eq .chezmoi.os "linux") (.chezmoi.kernel.osrelease | lower | contains "microsoft") -}}
+#!/usr/bin/env bash
+# WSL: rme-reset runs %USERPROFILE%\bin\Reset-RME.ps1 on the Windows host. The
+# script re-launches itself elevated, and an elevated process should not read
+# it from \\wsl.localhost, so copy it there. Re-runs whenever it changes.
+# Reset-RME.ps1 hash: {{ include "bin/Reset-RME.ps1" | sha256sum }}
+set -euo pipefail
+
+if ! command -v wslvar >/dev/null 2>&1 || ! command -v wslpath >/dev/null 2>&1; then
+  echo "warning: wslvar/wslpath (wslu) not found; skipping Reset-RME.ps1" >&2
+  exit 0
+fi
+
+# wslvar runs powershell.exe, which drains stdin unless it is redirected.
+windows_profile=$(wslvar USERPROFILE </dev/null 2>/dev/null || true)
+if [ -z "$windows_profile" ]; then
+  echo "warning: could not resolve %USERPROFILE%; skipping Reset-RME.ps1" >&2
+  exit 0
+fi
+target_dir="$(wslpath "$windows_profile")/bin"
+source_script={{ joinPath .chezmoi.sourceDir "bin/Reset-RME.ps1" | quote }}
+target="$target_dir/Reset-RME.ps1"
+backup="$target.pre-dotfiles"
+
+mkdir -p "$target_dir"
+# Keep a hand-maintained script from before this one took over, once.
+if [ -f "$target" ] && [ ! -e "$backup" ] && ! cmp -s "$source_script" "$target"; then
+  cp "$target" "$backup"
+  echo "info: backed up existing $target to $backup"
+fi
+
+cp "$source_script" "$target"
+echo "info: installed Reset-RME.ps1 to $target"
+{{ end -}}
