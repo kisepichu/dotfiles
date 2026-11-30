@@ -36,16 +36,66 @@ param(
     [ValidateSet('Live', 'Full')][string]$Mode = 'Live'
 )
 
-# Image names from `tasklist /m <dll> /fo csv /nh`. Only CSV rows count, so
-# the "no tasks" line, in any display language, yields nothing.
-function ConvertFrom-TasklistCsv([string[]]$Lines) {
-    $names = New-Object System.Collections.Generic.List[string]
-    foreach ($line in $Lines) {
-        if ($line -match '^"([^"]+)","\d+"' -and -not $names.Contains($Matches[1])) {
-            $names.Add($Matches[1])
-        }
+# Image names of the processes with a module whose name starts with $Prefix.
+# Toolhelp with TH32CS_SNAPMODULE32 also lists the 32-bit modules of WOW64
+# processes, which a 64-bit tasklist /m cannot see (and the 32-bit tasklist
+# hangs). Processes this token cannot open, such as elevated ones from a
+# non-elevated shell, are skipped.
+function Find-ModuleHosts([string]$Prefix) {
+    if (-not ('RmeReset.ModuleScan' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+namespace RmeReset {
+public static class ModuleScan {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct MODULEENTRY32W {
+        public uint dwSize; public uint th32ModuleID; public uint th32ProcessID;
+        public uint GlblcntUsage; public uint ProccntUsage; public IntPtr modBaseAddr;
+        public uint modBaseSize; public IntPtr hModule;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string szModule;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string szExePath;
     }
-    , $names.ToArray()
+    [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint pid);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool Module32FirstW(IntPtr snap, ref MODULEENTRY32W entry);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool Module32NextW(IntPtr snap, ref MODULEENTRY32W entry);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    const uint SnapModule = 0x8, SnapModule32 = 0x10;
+    const int ErrorBadLength = 24;
+
+    public static string[] HostsOf(string prefix) {
+        var hosts = new List<string>();
+        foreach (var p in Process.GetProcesses()) {
+            using (p) {
+                if (p.Id <= 4) continue;
+                IntPtr snap = new IntPtr(-1);
+                // A snapshot taken while the target loads modules can fail with ERROR_BAD_LENGTH.
+                for (int tries = 0; tries < 3; tries++) {
+                    snap = CreateToolhelp32Snapshot(SnapModule | SnapModule32, (uint)p.Id);
+                    if (snap != new IntPtr(-1) || Marshal.GetLastWin32Error() != ErrorBadLength) break;
+                }
+                if (snap == new IntPtr(-1)) continue;
+                try {
+                    var e = new MODULEENTRY32W { dwSize = (uint)Marshal.SizeOf(typeof(MODULEENTRY32W)) };
+                    for (bool ok = Module32FirstW(snap, ref e); ok; ok = Module32NextW(snap, ref e)) {
+                        if (e.szModule.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) {
+                            string image = p.ProcessName + ".exe";
+                            if (!hosts.Contains(image)) hosts.Add(image);
+                            break;
+                        }
+                    }
+                } finally { CloseHandle(snap); }
+            }
+        }
+        return hosts.ToArray();
+    }
+}
+}
+'@
+    }
+    , [RmeReset.ModuleScan]::HostsOf($Prefix)
 }
 
 function Get-ResetMode([string[]]$AsioHosts, [bool]$StudioOneRunning) {
@@ -67,6 +117,15 @@ function Get-PnpRestartOutcome([int]$ExitCode) {
     }
 }
 
+function Find-AudioHosts {
+    # fireface_asio_amd.dll in 64-bit hosts, fireface_asio_x86.dll in 32-bit ones.
+    $asio = Find-ModuleHosts 'fireface_asio'
+    $studioOne = [bool](Get-Process -Name 'Studio One' -ErrorAction SilentlyContinue)
+    $names = @($asio)
+    if ($studioOne -and $names -notcontains 'Studio One.exe') { $names += 'Studio One.exe' }
+    [pscustomobject]@{ Mode = Get-ResetMode $asio $studioOne; Names = $names }
+}
+
 # Dot-sourced by scripts/test-rme-reset.ps1: stop after the helpers.
 if ($MyInvocation.InvocationName -eq '.') { return }
 
@@ -74,7 +133,6 @@ $ErrorActionPreference = 'Stop'
 
 $BabyfaceId = 'USB\VID_2A39&PID_3FC0'
 $UmOneId    = 'USB\VID_0582&PID_012A'
-$AsioDll    = 'fireface_asio_amd.dll'
 $RmeDir     = Join-Path $env:ProgramFiles 'RME\Fireface'
 $TrayApp    = Join-Path $RmeDir 'firefaceusb_x64.exe'
 $RmeApps    = @((Join-Path $RmeDir 'TotalMixFX_x64.exe'), $TrayApp)
@@ -83,16 +141,6 @@ $LogPath    = Join-Path $env:TEMP 'Reset-RME.log'
 $principal = New-Object Security.Principal.WindowsPrincipal(
                 [Security.Principal.WindowsIdentity]::GetCurrent())
 $isAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-
-function Find-AudioHosts {
-    # Native output must not trip 'Stop'; tasklist prints its no-match line on stdout.
-    $rows = & { $ErrorActionPreference = 'Continue'; tasklist.exe /m $AsioDll /fo csv /nh }
-    $asio = ConvertFrom-TasklistCsv @($rows)
-    $studioOne = [bool](Get-Process -Name 'Studio One' -ErrorAction SilentlyContinue)
-    $names = @($asio)
-    if ($studioOne -and $names -notcontains 'Studio One.exe') { $names += 'Studio One.exe' }
-    [pscustomobject]@{ Mode = Get-ResetMode $asio $studioOne; Names = $names }
-}
 
 function Get-BabyfaceEndpoints([int]$TimeoutSeconds) {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
@@ -130,7 +178,7 @@ if ($Worker) {
             "==> Restart-Service Audiosrv -Force (audiodg and WDM streams restart; MIDI and ASIO stay up)" | Log
             Restart-Service -Name Audiosrv -Force
         } else {
-            # Elevated, tasklist also sees elevated ASIO hosts the parent could not.
+            # Elevated, the scan also opens elevated ASIO hosts the parent could not.
             $hosts = Find-AudioHosts
             if ($hosts.Mode -eq 'Live') {
                 throw "audio host started meanwhile: $($hosts.Names -join ', '); run rme-reset again"

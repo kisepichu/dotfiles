@@ -31,7 +31,11 @@ Findings (2026-11-29/30, Windows 11 26200, RME driver 1.2.76.0, Studio One
   `CBN_SELCHANGE` changes the display only. About 0.3 s after a pick the
   driver writes the new index to `ASIO Latency`, which is the only sign it
   took the size: a change while Studio One plays is inaudible.
-- `tasklist /m fireface_asio_amd.dll` lists the ASIO hosts in about a second.
+- Hosts load `fireface_asio_amd.dll` (64-bit) or `fireface_asio_x86.dll`
+  (32-bit, registered under WOW6432Node). A 64-bit `tasklist /m` cannot see
+  modules of 32-bit processes, and the 32-bit `tasklist /m` hung for over
+  100 s. Toolhelp (`TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32`) lists both and
+  scans every process in about 0.4 s.
 - `pnputil /restart-device` on the Babyface while `audiodg`, TotalMix or an
   ASIO host holds it fails with 3010 and parks the devnode until a replug or
   reboot (noted in the existing script, verified on this machine).
