@@ -76,6 +76,12 @@ repos:
         language: system
         files: ^(dot_glzr/glazewm/window-picker-lib\.ahk|scripts/test-glazewm-window-picker\.(sh|ahk))$
         pass_filenames: false
+      - id: rme-reset
+        name: rme-reset decisions (Windows host PowerShell)
+        entry: scripts/test-rme-reset.sh
+        language: system
+        files: ^(bin/Reset-RME\.ps1|scripts/test-rme-reset\.(sh|ps1))$
+        pass_filenames: false
       - id: windows-wezterm-ssh
         name: WezTerm SSH setup for WSL (ssh config block, key, known_hosts)
         entry: scripts/test-windows-wezterm-ssh.sh
