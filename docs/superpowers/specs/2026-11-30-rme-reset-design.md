@@ -27,6 +27,10 @@ Findings (2026-11-29/30, Windows 11 26200, RME driver 1.2.76.0, Studio One
   `ASIO Latency` in the device's `Device Parameters` key) and a USB error
   counter as Static `1541` ("Errors: 0/0"). The existing script notes that
   changing Buffer Size rebuilds the driver's USB isochronous stream.
+- The app applies a Buffer Size pick on `CBN_SELENDOK`; a synthetic
+  `CBN_SELCHANGE` changes the display only. About 0.3 s after a pick the
+  driver writes the new index to `ASIO Latency`, which is the only sign it
+  took the size: a change while Studio One plays is inaudible.
 - `tasklist /m fireface_asio_amd.dll` lists the ASIO hosts in about a second.
 - `pnputil /restart-device` on the Babyface while `audiodg`, TotalMix or an
   ASIO host holds it fails with 3010 and parks the devnode until a replug or

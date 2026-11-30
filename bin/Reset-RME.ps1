@@ -243,12 +243,20 @@ function Invoke-BufferSizeToggle {
         [void]$u::SendMessage($combo, 0x0148, [IntPtr]$i, $s)   # CB_GETLBTEXT
         $s.ToString().Trim()
     }
-    function Read-AsioLatency {
-        $dev = Get-PnpDevice -Class MEDIA -PresentOnly -ErrorAction SilentlyContinue |
-               Where-Object { $_.InstanceId -like "$BabyfaceId\*" } | Select-Object -First 1
-        if ($dev) {
-            (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Enum\$($dev.InstanceId)\Device Parameters" -ErrorAction SilentlyContinue).'ASIO Latency'
-        }
+    # The driver stores the chosen list index as ASIO Latency once it has
+    # taken a Buffer Size, about 0.3 s after a pick.
+    $dev = Get-PnpDevice -Class MEDIA -PresentOnly -ErrorAction SilentlyContinue |
+           Where-Object { $_.InstanceId -like "$BabyfaceId\*" } | Select-Object -First 1
+    if (-not $dev) { throw 'the Babyface Pro is not connected' }
+    $latencyKey = "HKLM:\SYSTEM\CurrentControlSet\Enum\$($dev.InstanceId)\Device Parameters"
+    function Read-AsioLatency { [int](Get-ItemProperty $latencyKey -ErrorAction SilentlyContinue).'ASIO Latency' }
+    function Set-BufferIndex([int]$index) {
+        [void]$u::SendMessage($combo, 0x014E, [IntPtr]$index, $zero)                    # CB_SETCURSEL
+        # The app applies a finished pick (CBN_SELENDOK); it ignores CBN_SELCHANGE.
+        [void]$u::SendMessage($page, 0x0111, [IntPtr]((9 -shl 16) -bor 1536), $combo)  # WM_COMMAND
+        $deadline = (Get-Date).AddSeconds(5)
+        while ((Read-AsioLatency) -ne $index -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+        (Read-AsioLatency) -eq $index
     }
 
     if (-not (Get-Process -Name firefaceusb_x64 -ErrorAction SilentlyContinue)) {
@@ -268,6 +276,7 @@ function Invoke-BufferSizeToggle {
         } until ($dlg -ne $zero -or (Get-Date) -gt $deadline)
         if ($dlg -eq $zero) { throw 'the Fireface USB Settings dialog did not open' }
     }
+    $cur = $null
     try {
         [void]$u::SendMessage($dlg, 0x0465, $zero, $zero)        # PSM_SETCURSEL: first page
         $page   = $u::FindWindowEx($dlg, $zero, '#32770', 'Fireface Settings')
@@ -282,13 +291,20 @@ function Invoke-BufferSizeToggle {
 
         Write-Host "==> Buffer Size $(Read-Item $combo $cur) -> $(Read-Item $combo $next) -> back  ($(Read-Text $errors))"
         foreach ($index in $next, $cur) {
-            [void]$u::SendMessage($combo, 0x014E, [IntPtr]$index, $zero)              # CB_SETCURSEL
-            [void]$u::SendMessage($page, 0x0111, [IntPtr]((1 -shl 16) -bor 1536), $combo)  # WM_COMMAND, CBN_SELCHANGE
-            Start-Sleep -Seconds 3
-            Write-Host "    $(Read-Item $combo $index): driver ASIO Latency = $(Read-AsioLatency)"
+            if (-not (Set-BufferIndex $index)) { throw "the driver did not take Buffer Size $(Read-Item $combo $index)" }
+            Write-Host "    $(Read-Item $combo $index): taken by the driver"
+            Start-Sleep -Seconds 2   # let the driver rebuild its USB stream
         }
         Write-Host "    after: $(Read-Text $errors)"
     } finally {
+        # OK applies what the dialog shows, so never leave it on the detour.
+        if ($null -ne $cur) {
+            if ((Read-AsioLatency) -eq $cur) {
+                [void]$u::SendMessage($combo, 0x014E, [IntPtr]$cur, $zero)   # display only
+            } elseif (-not (Set-BufferIndex $cur)) {
+                Write-Warning "Buffer Size is left at index $(Read-AsioLatency); set it back to $(Read-Item $combo $cur) in Fireface USB Settings"
+            }
+        }
         if ($opened) { [void]$u::SendMessage($u::GetDlgItem($dlg, 1), 0x00F5, $zero, $zero) }  # BM_CLICK OK
     }
 }
