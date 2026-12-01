@@ -95,6 +95,14 @@ if is_windows then
 			end)
 		end
 	end
+
+	-- termveil (optional): when %USERPROFILE%\.wezterm\termveil.lua is
+	-- installed, report the focused tab's termveil_sid and cell geometry to
+	-- termveild. Silent no-op when absent or when termveild is stopped.
+	local ok, termveil = pcall(require, "termveil")
+	if ok and type(termveil) == "table" and type(termveil.setup) == "function" then
+		termveil.setup({})
+	end
 end
 
 -- QuickSelect ----------------------------------------------------------------

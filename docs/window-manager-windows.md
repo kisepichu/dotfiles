@@ -72,6 +72,9 @@ Windows 側のコピーを直接編集しても、次のコピーで上書きさ
 | `Win+Shift+Space` | フローティングの切り替え |
 | `Win+-` / `Win+=` | 幅を 5% 狭く / 広く |
 | `Win+Space` | ウィンドウピッカー |
+| `Win+Shift+F` | termveil Hint Overlay の表示 / 閉じる (導入時のみ) |
+| `Win+Shift+Esc` | termveil の全 Reveal を即時解除 (導入時のみ) |
+| `Win+Shift+B` | OBS の Browser ぼかしフィルタをトグル (導入時のみ) |
 
 GlazeWM が使う `Win+…` は、同じキーの Windows 標準の動作 (タスクバーの
 `Win+数字`、拡大鏡の `Win+-`/`Win+=`、音声入力の `Win+H` など) より優先される。

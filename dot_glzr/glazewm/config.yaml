@@ -19,6 +19,10 @@ general:
     - 'shell-exec %ProgramFiles%\BraveSoftware\Brave-Browser\Application\brave.exe'
     - 'shell-exec %ProgramFiles%\WezTerm\wezterm-gui.exe'
     - 'shell-exec %ProgramFiles%\AutoHotkey\v2\AutoHotkey64.exe "%USERPROFILE%\.glzr\glazewm\win-key-mask.ahk"'
+    # termveil (optional; exits silently when not installed under %LOCALAPPDATA%\Programs\termveil):
+    # capture-excluded status badge and GlazeWM <-> OBS scene bridge.
+    - 'shell-exec %ProgramFiles%\AutoHotkey\v2\AutoHotkey64.exe /ErrorStdOut "%LOCALAPPDATA%\Programs\termveil\hint-overlay\termveil-badge.ahk"'
+    - 'shell-exec --hide-window powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%LOCALAPPDATA%\Programs\termveil\glazewm-obs-bridge\termveil-obs-bridge.ps1"'
   # Mod+N on the workspace already shown returns to the previous one.
   toggle_workspace_on_refocus: true
 
@@ -102,6 +106,8 @@ window_rules:
         window_title: { regex: '.*? - Peek' }
       - window_process: { equals: 'Lively' }
         window_class: { regex: 'HwndWrapper' }
+      - window_process: { equals: 'AutoHotkey64' }
+        window_title: { regex: '^termveil-' }
 
 keybindings:
   # Mod+N: go to workspace N; pressing it again returns.
@@ -178,3 +184,11 @@ keybindings:
   # Mod+Space: window picker (dot_glzr/glazewm/window-picker.ahk).
   - commands: ['shell-exec %ProgramFiles%\AutoHotkey\v2\AutoHotkey64.exe "%USERPROFILE%\.glzr\glazewm\window-picker.ahk"']
     bindings: ['lwin+space']
+
+  # termveil (optional): Hint Overlay, instant mask-all, and Browser blur toggle.
+  - commands: ['shell-exec %ProgramFiles%\AutoHotkey\v2\AutoHotkey64.exe /ErrorStdOut "%LOCALAPPDATA%\Programs\termveil\hint-overlay\termveil-hint.ahk"']
+    bindings: ['lwin+shift+f']
+  - commands: ['shell-exec %ProgramFiles%\AutoHotkey\v2\AutoHotkey64.exe /ErrorStdOut "%LOCALAPPDATA%\Programs\termveil\hint-overlay\termveil-mask-all.ahk"']
+    bindings: ['lwin+shift+escape']
+  - commands: ['shell-exec --hide-window powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%LOCALAPPDATA%\Programs\termveil\glazewm-obs-bridge\toggle-browser-blur.ps1"']
+    bindings: ['lwin+shift+b']
