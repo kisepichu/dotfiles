@@ -81,6 +81,13 @@ WezTerm を開いたまま `wsl --shutdown` すると、新しいタブはつな
 起動し直すと `gui-startup` が WSL を起こす。sshd が止まって入れないときは、Windows
 Terminal か PowerShell の `wsl.exe` で WSL に入って直す。
 
+## termveil 連携 (Windows、任意)
+
+Windows では `pcall(require, "termveil")` で `%USERPROFILE%\.wezterm\termveil.lua` が
+あれば読み込み、`termveil.setup({})` を呼ぶ。前面タブの `termveil_sid` ユーザー変数と
+セル寸法を WSL の `termveild` へ送るための任意連携で、モジュールが無いマシンや
+`termveild` 停止中は無音で何もしない。
+
 ## Kitty 画像を切る理由
 
 `enable_kitty_graphics = false` で、全 OS で Kitty の画像を受け付けない。
