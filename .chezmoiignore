@@ -17,6 +17,12 @@
 {{- if not (or (eq .chezmoi.os "darwin") (and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "nixos"))) }}
 /.config/wezterm/
 {{- end }}
+{{- /* Windows-host files; WSL copies Reset-RME.ps1 to Windows instead. */}}
 {{- if ne .chezmoi.os "windows" }}
 /.glzr/
+/bin/
+{{- end }}
+{{- /* rme-reset drives the Windows host's RME driver, so only WSL gets it. macOS has no .chezmoi.kernel. */}}
+{{- if not (and (eq .chezmoi.os "linux") (.chezmoi.kernel.osrelease | lower | contains "microsoft")) }}
+/.local/bin/rme-reset
 {{- end }}

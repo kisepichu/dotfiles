@@ -52,6 +52,7 @@ require_managed=(
 )
 
 require_source=(
+  "bin/Reset-RME.ps1"
   "Brewfile"
   "dot_config/karabiner/karabiner.json"
   "dot_config/aerospace/aerospace.toml"
@@ -59,6 +60,7 @@ require_source=(
   "dot_glzr/glazewm/window-picker.ahk"
   "dot_glzr/glazewm/window-picker-lib.ahk"
   "dot_glzr/glazewm/win-key-mask.ahk"
+  "dot_local/bin/executable_rme-reset"
   "dot_gitconfig"
   "mise.toml"
   "scripts/bootstrap-nixos.sh"
@@ -76,11 +78,13 @@ require_source=(
   "run_onchange_after_36-install-windows-glazewm-config.sh.tmpl"
   "run_onchange_after_37-setup-windows-wezterm-ssh.sh.tmpl"
   "run_after_38-configure-kde.sh.tmpl"
+  "run_onchange_after_39-install-windows-rme-reset.sh.tmpl"
   "run_onchange_after_40-mise-install.sh.tmpl"
   "run_after_50-install-agent-clis.sh"
 )
 
 require_ignored=(
+  "bin"
   "AGENTS.md"
   "Brewfile"
   "docs"

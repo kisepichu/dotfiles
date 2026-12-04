@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Reset the RME Babyface Pro from WSL without breaking a running DAW.
+# Runs %USERPROFILE%\bin\Reset-RME.ps1 (installed from bin/Reset-RME.ps1),
+# which picks the mode itself:
+#   live  Studio One or another ASIO host runs: Buffer Size step and back,
+#         restart Windows Audio. MIDI and ASIO stay up.
+#   full  nothing runs: restart the Babyface and UM-ONE like a USB replug.
+# A UAC prompt appears on the Windows desktop; accept it.
+# Exit 2 means: unplug the USB cable, wait 3 s, plug it back in.
+set -euo pipefail
+
+# WSL may not append the Windows PATH; fall back to the system location.
+powershell=$(command -v powershell.exe || true)
+: "${powershell:=/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe}"
+
+# PowerShell resolves %USERPROFILE%; stdin is redirected because
+# powershell.exe drains it otherwise.
+# shellcheck disable=SC2016 # $env and $LASTEXITCODE are PowerShell's.
+exec "$powershell" -NoProfile -ExecutionPolicy Bypass \
+  -Command '& (Join-Path $env:USERPROFILE "bin\Reset-RME.ps1"); exit $LASTEXITCODE' </dev/null
