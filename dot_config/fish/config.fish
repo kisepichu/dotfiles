@@ -51,19 +51,41 @@ end
 if __is_wsl
     set -gx WREPOS /mnt/c/repos
 
-    if command -q wslvar; and command -q wslpath
-        # wslvar runs powershell.exe, which inherits and drains stdin; without </dev/null it eats the
-        # sftp/scp protocol bytes in non-interactive ssh sessions and the transfer hangs.
-        set -l windows_profile (wslvar USERPROFILE </dev/null 2>/dev/null)
-        # When interop fails (powershell.exe can time out) wslvar prints an empty line, and
-        # `wslpath ""` returns ".", which would pass the -d test below as WHOME=".".
-        if test -n "$windows_profile"
-            set -l windows_home (wslpath "$windows_profile" 2>/dev/null)
-            if test -n "$windows_home"; and test -d "$windows_home"
-                set -gx WHOME "$windows_home"
-                set -gx DOWNLOAD "$windows_home/Downloads"
+    # wslvar launches chcp.com, powershell.exe and chcp.com again (3-8 s per call), and WSL's
+    # wslhost.exe keeps a handle to each of them, so they stay in the kernel as zombie processes
+    # until `wsl --shutdown`. Every fish start ran it, including the non-interactive ones that
+    # ssh's ProxyCommand starts through $SHELL. Resolve the Windows home once and cache it;
+    # remove the cache file if the Windows profile ever moves.
+    set -l cache_dir "$HOME/.cache/fish"
+    if test -n "$XDG_CACHE_HOME"
+        set cache_dir "$XDG_CACHE_HOME/fish"
+    end
+    set -l windows_home_cache "$cache_dir/windows-home"
+    set -l windows_home
+    if test -r "$windows_home_cache"
+        read windows_home <"$windows_home_cache"
+    end
+    if test -z "$windows_home"; or not test -d "$windows_home"
+        set windows_home
+        if command -q wslvar; and command -q wslpath
+            # wslvar runs powershell.exe, which inherits and drains stdin; without </dev/null it eats the
+            # sftp/scp protocol bytes in non-interactive ssh sessions and the transfer hangs.
+            set -l windows_profile (wslvar USERPROFILE </dev/null 2>/dev/null)
+            # When interop fails (powershell.exe can time out) wslvar prints an empty line, and
+            # `wslpath ""` returns ".", which would pass the -d test below as WHOME=".".
+            if test -n "$windows_profile"
+                set windows_home (wslpath "$windows_profile" 2>/dev/null)
             end
         end
+        if test -n "$windows_home"; and test -d "$windows_home"
+            mkdir -p "$cache_dir"; and printf '%s\n' "$windows_home" >"$windows_home_cache"
+        else
+            set windows_home
+        end
+    end
+    if test -n "$windows_home"
+        set -gx WHOME "$windows_home"
+        set -gx DOWNLOAD "$windows_home/Downloads"
     end
 
     __path_prepend /mnt/c/Windows /mnt/c/Windows/system32
