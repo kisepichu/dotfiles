@@ -82,6 +82,12 @@ repos:
         language: system
         files: ^(bin/Reset-RME\.ps1|scripts/test-rme-reset\.(sh|ps1))$
         pass_filenames: false
+      - id: obs-gpu-watchdog
+        name: OBS GPU watchdog decisions (Windows host PowerShell)
+        entry: scripts/test-obs-gpu-watchdog.sh
+        language: system
+        files: ^(bin/Watch-ObsGpuStall\.ps1|scripts/test-obs-gpu-watchdog\.(sh|ps1))$
+        pass_filenames: false
       - id: windows-wezterm-ssh
         name: WezTerm SSH setup for WSL (ssh config block, key, known_hosts)
         entry: scripts/test-windows-wezterm-ssh.sh
