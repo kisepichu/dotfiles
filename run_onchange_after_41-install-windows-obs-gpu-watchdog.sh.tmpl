@@ -1,0 +1,70 @@
+{{- if and (eq .chezmoi.os "linux") (.chezmoi.kernel.osrelease | lower | contains "microsoft") -}}
+#!/usr/bin/env bash
+# WSL: Watch-ObsGpuStall.ps1 watches VRChat on the Windows host from logon and
+# kills OBS when the GPU stalls. Copy it to %USERPROFILE%\bin, point a Startup
+# shortcut at it, and restart the running watchdog on the new copy. Re-runs
+# whenever the script changes.
+# Watch-ObsGpuStall.ps1 hash: {{ include "bin/Watch-ObsGpuStall.ps1" | sha256sum }}
+set -euo pipefail
+
+if ! command -v wslvar >/dev/null 2>&1 || ! command -v wslpath >/dev/null 2>&1; then
+  echo "warning: wslvar/wslpath (wslu) not found; skipping Watch-ObsGpuStall.ps1" >&2
+  exit 0
+fi
+
+# wslvar runs powershell.exe, which drains stdin unless it is redirected.
+windows_profile=$(wslvar USERPROFILE </dev/null 2>/dev/null || true)
+if [ -z "$windows_profile" ]; then
+  echo "warning: could not resolve %USERPROFILE%; skipping Watch-ObsGpuStall.ps1" >&2
+  exit 0
+fi
+target_dir="$(wslpath "$windows_profile")/bin"
+source_script={{ joinPath .chezmoi.sourceDir "bin/Watch-ObsGpuStall.ps1" | quote }}
+
+mkdir -p "$target_dir"
+cp "$source_script" "$target_dir/Watch-ObsGpuStall.ps1"
+echo "info: installed Watch-ObsGpuStall.ps1 to $target_dir"
+
+# The shortcut is saved only when it points elsewhere. The new watchdog is
+# created through WMI so that it is not a child of this WSL-launched
+# PowerShell; it takes over the single-instance mutex once the old one exits.
+setup_ps=$(
+  cat <<'EOF'
+$script = Join-Path $env:USERPROFILE 'bin\Watch-ObsGpuStall.ps1'
+$powershell = Join-Path $PSHOME 'powershell.exe'
+$arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$script`""
+$link = Join-Path ([Environment]::GetFolderPath('Startup')) 'Watch-ObsGpuStall.lnk'
+$shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
+if ($shortcut.TargetPath -ne $powershell -or $shortcut.Arguments -ne $arguments) {
+    $shortcut.TargetPath = $powershell
+    $shortcut.Arguments = $arguments
+    $shortcut.WindowStyle = 7
+    $shortcut.Save()
+    'saved shortcut'
+}
+$old = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
+         Where-Object { $_.CommandLine -like '*Watch-ObsGpuStall.ps1*' -and $_.CommandLine -notlike '*-Once*' })
+foreach ($p in $old) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
+foreach ($p in $old) { Wait-Process -Id $p.ProcessId -Timeout 10 -ErrorAction SilentlyContinue }
+$startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }
+$created = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
+    CommandLine = "`"$powershell`" $arguments"; ProcessStartupInformation = $startup }
+if ($created.ReturnValue -eq 0) { "started watchdog pid $($created.ProcessId)" } else { "start failed $($created.ReturnValue)" }
+EOF
+)
+# WSL may not append the Windows PATH; fall back to the system location.
+powershell=$(command -v powershell.exe || true)
+: "${powershell:=/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe}"
+if out=$("$powershell" -NoProfile -NonInteractive -EncodedCommand \
+  "$(printf '%s' "$setup_ps" | iconv -f UTF-8 -t UTF-16LE | base64 -w0)" </dev/null 2>&1); then
+  case $out in
+    *'saved shortcut'*) echo "info: pointed the Startup shortcut Watch-ObsGpuStall at the script" ;;
+  esac
+  case $out in
+    *'started watchdog'*) echo "info: (re)started the OBS GPU watchdog; events go to %LOCALAPPDATA%\\Watch-ObsGpuStall.log" ;;
+    *) echo "warning: could not start the OBS GPU watchdog: $out" >&2 ;;
+  esac
+else
+  echo "warning: could not set up the OBS GPU watchdog: $out" >&2
+fi
+{{ end -}}

@@ -53,6 +53,7 @@ require_managed=(
 
 require_source=(
   "bin/Reset-RME.ps1"
+  "bin/Watch-ObsGpuStall.ps1"
   "Brewfile"
   "dot_config/karabiner/karabiner.json"
   "dot_config/aerospace/aerospace.toml"
@@ -80,6 +81,7 @@ require_source=(
   "run_after_38-configure-kde.sh.tmpl"
   "run_onchange_after_39-install-windows-rme-reset.sh.tmpl"
   "run_onchange_after_40-mise-install.sh.tmpl"
+  "run_onchange_after_41-install-windows-obs-gpu-watchdog.sh.tmpl"
   "run_after_50-install-agent-clis.sh"
 )
 

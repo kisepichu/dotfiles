@@ -175,6 +175,24 @@ It picks the mode from what is running:
 
 Studio One MIDI that is already dead only comes back with a Studio One restart: save, close Studio One, and run `rme-reset` again for the full reset. Exit code 2 means a device needs a physical replug: unplug the USB cable, wait 3 seconds, and plug it back in.
 
+## OBS GPU Stall Watchdog On WSL
+
+On this Windows host (RTX 2060 SUPER, 8 GB), crowded VRChat instances can freeze the whole desktop: a black screen, VRChat at 0 FPS, and no GPU reset by Windows. Each time, it recovered only after the OBS process was gone. `Watch-ObsGpuStall.ps1` waits for that and kills OBS (`obs64.exe`) instead of a person doing it. `chezmoi apply` installs it on WSL only: it copies `bin/Watch-ObsGpuStall.ps1` to `%USERPROFILE%\bin`, adds a Startup shortcut so it runs from logon, and restarts the running copy. It needs no UAC prompt.
+
+It kills OBS only when all of these hold, then waits 15 minutes before it would kill again:
+
+- VRChat's log has had no frame-rate line for 3 minutes. VRChat writes one every 10 seconds.
+- VRChat's window has not answered for 3 polls in a row (10 seconds apart).
+- VRChat uses under half a core: it is waiting on the GPU. A VRChat that hangs on its own keeps a core busy and is left alone.
+
+Recordings are `.mkv`, so the file up to the kill stays playable; the replay buffer is lost. OBS can take several minutes to exit after the kill while the GPU is stuck. Events (start, each kill or hung VRChat left alone with its readings including VRAM in use, when OBS exited, when VRChat drew again) go to `%LOCALAPPDATA%\Watch-ObsGpuStall.log`. To see what it reads right now without acting:
+
+```bash
+# WSL may not have powershell.exe on PATH; the full path always works.
+/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -ExecutionPolicy Bypass \
+  -Command '& "$env:USERPROFILE\bin\Watch-ObsGpuStall.ps1" -Once' </dev/null
+```
+
 ## Nix (optional)
 
 Nix is not part of the core bootstrap. Install it explicitly when a reproducible `nix develop` shell or optional Nix-managed tooling is wanted. The script uses the Determinate Nix Installer and supports macOS and WSL Ubuntu.
