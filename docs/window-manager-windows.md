@@ -153,6 +153,10 @@ GlazeWM はフォーカスを移すたびに合成のマウス入力 (`SendInput
 - ゲームはボーダーレスウィンドウで動かし、GlazeWM の管理下で全画面にする。
   `ignore` にするとワークスペースの木から外れ、`Win+1` が空のワークスペースを
   開くことになる。
+- Windows のライブキャプション (`LiveCaptions`) は `set-floating --shown-on-top` で
+  最前面のフローティングにし、slot 1 の全画面のゲームの上に出す。
+  `--shown-on-top` が無いと GlazeWM は再描画のたびに `HWND_NOTOPMOST` を付け、
+  フォーカスしたゲームの下に隠れる。
 
 ### ゲームを足す
 

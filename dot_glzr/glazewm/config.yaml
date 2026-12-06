@@ -94,6 +94,13 @@ window_rules:
     match:
       - window_process: { equals: 'wezterm-gui' }
 
+  # Windows Live Captions floats above the fullscreen games on slot 1. Without
+  # --shown-on-top GlazeWM redraws it with HWND_NOTOPMOST, so the focused game
+  # covers it. A drag or resize keeps its place across reloads.
+  - commands: ['set-floating --shown-on-top']
+    match:
+      - window_process: { equals: 'LiveCaptions' }
+
   # From GlazeWM's sample config, for apps on this machine: browser
   # picture-in-picture, Command Palette, Peek, and Lively wallpaper.
   - commands: ['ignore']
