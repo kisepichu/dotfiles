@@ -96,6 +96,17 @@ return {
     config = function()
       require("catppuccin").setup({
         flavour = "macchiato",
+        -- Diff groups that the diffview diff_buf_win_enter hook maps per side:
+        -- the changed text inside a changed line (DiffAdd/DiffDelete tint is
+        -- 18%), and no highlight for the unchanged rest of that line.
+        custom_highlights = function(colors)
+          local U = require("catppuccin.utils.colors")
+          return {
+            DiffChangeNone = {},
+            DiffTextAdd = { bg = U.darken(colors.green, 0.40, colors.base) },
+            DiffTextDelete = { bg = U.darken(colors.red, 0.40, colors.base) },
+          }
+        end,
       })
       vim.cmd.colorscheme("catppuccin")
     end,
@@ -217,6 +228,21 @@ return {
     "sindrets/diffview.nvim",
     cmd = { "DiffviewOpen", "DiffviewFileHistory" },
     opts = {
+      hooks = {
+        -- Changed lines in 2-way diffs: only the changed text is highlighted,
+        -- git diff style red on the old side (a) and green on the new side (b),
+        -- and the rest keeps the normal background, instead of the faint blue
+        -- DiffChange/DiffText. Unlisted groups fall back to the global ones.
+        diff_buf_win_enter = function(_, _, ctx)
+          if not ctx.layout_name:match("^diff2") then
+            return
+          end
+          vim.opt_local.winhighlight = {
+            DiffChange = "DiffChangeNone",
+            DiffText = ctx.symbol == "a" and "DiffTextDelete" or "DiffTextAdd",
+          }
+        end,
+      },
       keymaps = {
         file_panel = {
           -- <CR> keeps the default (cursor stays in the file panel). l opens the
