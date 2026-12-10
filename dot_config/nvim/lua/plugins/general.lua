@@ -98,13 +98,14 @@ return {
         flavour = "macchiato",
         -- Diff groups that the diffview diff_buf_win_enter hook maps per side:
         -- the changed text inside a changed line (DiffAdd/DiffDelete tint is
-        -- 18%), and no highlight for the unchanged rest of that line.
+        -- 18%), and no highlight for the unchanged rest of that line. Not named
+        -- DiffText*: Neovim 0.12 has a built-in DiffTextAdd.
         custom_highlights = function(colors)
           local U = require("catppuccin.utils.colors")
           return {
             DiffChangeNone = {},
-            DiffTextAdd = { bg = U.darken(colors.green, 0.40, colors.base) },
-            DiffTextDelete = { bg = U.darken(colors.red, 0.40, colors.base) },
+            DiffInlineAdd = { bg = U.darken(colors.green, 0.40, colors.base) },
+            DiffInlineDelete = { bg = U.darken(colors.red, 0.40, colors.base) },
           }
         end,
       })
@@ -229,18 +230,31 @@ return {
     cmd = { "DiffviewOpen", "DiffviewFileHistory" },
     opts = {
       hooks = {
-        -- Changed lines in 2-way diffs: only the changed text is highlighted,
-        -- git diff style red on the old side (a) and green on the new side (b),
-        -- and the rest keeps the normal background, instead of the faint blue
-        -- DiffChange/DiffText. Unlisted groups fall back to the global ones.
+        -- git diff style 2-way diffs: what only the old side (a) has is red,
+        -- what only the new side (b) has is green. Vim's DiffAdd means "line only
+        -- in this window", so on a it marks deleted lines and becomes DiffDelete.
+        -- In a changed line only the changed text is highlighted, both replaced
+        -- (DiffText) and one-side-only (DiffTextAdd, diffopt inline:char) text,
+        -- and the rest keeps the normal background instead of the faint blue
+        -- DiffChange. Unlisted groups fall back to the global ones.
         diff_buf_win_enter = function(_, _, ctx)
           if not ctx.layout_name:match("^diff2") then
             return
           end
-          vim.opt_local.winhighlight = {
-            DiffChange = "DiffChangeNone",
-            DiffText = ctx.symbol == "a" and "DiffTextDelete" or "DiffTextAdd",
-          }
+          if ctx.symbol == "a" then
+            vim.opt_local.winhighlight = {
+              DiffAdd = "DiffDelete",
+              DiffChange = "DiffChangeNone",
+              DiffText = "DiffInlineDelete",
+              DiffTextAdd = "DiffInlineDelete",
+            }
+          else
+            vim.opt_local.winhighlight = {
+              DiffChange = "DiffChangeNone",
+              DiffText = "DiffInlineAdd",
+              DiffTextAdd = "DiffInlineAdd",
+            }
+          end
         end,
       },
       keymaps = {
