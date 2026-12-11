@@ -1,7 +1,7 @@
 ---
 name: pr-review
 description: PR のレビューコメントを取得し、修正・返信・Resolve し、再レビューを依頼して完了までループする。レビュアーは Copilot（既定）か Claude（`pr-review claude`）。「PR コメント対応して」「レビュー対応」などで使用。
-allowed-tools: Read, Edit, Write, Grep, Glob, Bash(git log:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(gh --version:*), Bash(gh pr view:*), Bash(python3 ~/.claude/skills/pr-review/scripts/*), Bash(cargo:*), Bash(pnpm:*)
+allowed-tools: Read, Edit, Write, Grep, Glob, Bash(git agent-guard), Bash(git log:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(gh --version:*), Bash(gh pr view:*), Bash(python3 ~/.claude/skills/pr-review/scripts/*), Bash(cargo:*), Bash(pnpm:*)
 ---
 
 # PR レビュー対応

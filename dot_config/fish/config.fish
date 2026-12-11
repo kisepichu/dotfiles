@@ -25,6 +25,12 @@ set -gx REPOS "$HOME/repos"
 set -gx TRASH "$HOME/_trash"
 set -gx SAVE "$HOME/_save"
 
+# path_helper appends Homebrew after /usr/bin, so Apple's git 2.50 shadowed the
+# Brewfile's; ~/.config/git/config's hook.* needs Git 2.54+.
+if __is_macos
+    fish_add_path --move --path /opt/homebrew/bin /opt/homebrew/sbin
+end
+
 __path_prepend "$HOME/.local/bin"
 __path_prepend "$HOME/.cargo/bin"
 __path_prepend "$HOME/.elan/bin"

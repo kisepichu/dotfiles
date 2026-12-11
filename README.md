@@ -264,6 +264,10 @@ omp-panes restore       # type `cd <dir> && omp <launch flags> --resume <session
 
 `save` records, per pane (`session:window.pane`, which resurrect restores as-is), the session file the running omp owns, its working directory, and its launch flags (`--profile`, `--model`, ...). Resume/continue/goal flags and positional prompts are dropped, so a restore never re-sends a prompt. `restore` only types into panes sitting at a shell prompt and skips the rest, so running it twice is safe. The record is `$XDG_STATE_HOME/omp-panes.json` (default `~/.local/state`). It needs `python3` 3.9+; on macOS it also uses `lsof`, on Linux it reads `/proc`.
 
+Agents may commit and push only where `git agent-guard` allows it: the repository's own `.git/config` sets `agent.allowCommit=true`, or leaves it unset and `origin` is under `kisepichu/`; `false` always forbids it. The commit skill asks it before committing. `~/.config/git/config` also runs it as a `prepare-commit-msg` and `pre-push` hook for any git process that has `CLAUDECODE`, `OMPCODE`, or `CODEX_THREAD_ID` set, so agents that skip the skill, or sign through a cached GPG passphrase, are stopped at commit, merge, rebase, cherry-pick, revert, and push. `--no-verify` does not skip `prepare-commit-msg`, but it does skip `pre-push`, and `git am --no-verify` and plumbing such as `git commit-tree` run no hook. The user's own commits from inside an agent (`!git commit`) are stopped as well.
+
+The hook needs Git 2.54+, and older Git ignores it without a warning. fish on macOS moves Homebrew ahead of `/usr/bin` so the Brewfile's git wins over Apple's, WSL Ubuntu installs git from `ppa:git-core/ppa`, and NixOS needs a system git at least that new. Agent sessions started before the PATH change still run Apple's git until restarted.
+
 ## yazi
 
 [yazi](https://yazi-rs.github.io/) is the terminal file manager on every platform. It is in the `mise` tool list and resolves to the `aqua:sxyazi/yazi` prebuilt release, which also ships `ya`.
