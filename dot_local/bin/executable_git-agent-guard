@@ -1,0 +1,66 @@
+#!/bin/sh
+# Decide whether an AI coding agent may create commits or push in the current
+# repository. Allowed when the repository sets agent.allowCommit=true, or leaves
+# it unset and origin's owner (the first path segment after the host) is
+# kisepichu. agent.allowCommit=false always forbids it.
+#
+#   git agent-guard          print the decision; exit 0 if allowed, 1 if not
+#   git-agent-guard --hook   the prepare-commit-msg / pre-push hook registered in
+#                            ~/.config/git/config; it blocks only processes an
+#                            agent started, so the user's own commits pass
+#
+# Both values are read from the repository's .git/config alone, so `git -c`
+# cannot flip the decision.
+set -u
+
+if [ "${1-}" = --hook ]; then
+  # Claude Code sets CLAUDECODE, omp sets CLAUDECODE and OMPCODE, and Codex sets
+  # CODEX_THREAD_ID in the shells they run commands in.
+  [ -n "${CLAUDECODE-}${OMPCODE-}${CODEX_THREAD_ID-}" ] || exit 0
+fi
+
+decide() {
+  value=$(git config --local --type=bool --get agent.allowCommit 2>/dev/null)
+  case $? in
+    0)
+      echo "agent.allowCommit=$value"
+      [ "$value" = true ]
+      return
+      ;;
+    1) ;; # unset
+    *)
+      echo "agent.allowCommit is unreadable or not a boolean"
+      return 1
+      ;;
+  esac
+
+  if ! url=$(git config --local --get remote.origin.url); then
+    echo "no origin remote"
+    return 1
+  fi
+  case $url in
+    *://*)
+      path=${url#*://}
+      path=${path#*/}
+      ;;
+    *:*) path=${url#*:} ;; # scp-like user@host:owner/repo
+    *)
+      echo "origin is a local path"
+      return 1
+      ;;
+  esac
+  owner=${path%%/*}
+  echo "origin owner: $owner"
+  [ "$owner" = kisepichu ]
+}
+
+if reason=$(decide); then
+  [ "${1-}" = --hook ] || echo "allowed ($reason)"
+  exit 0
+fi
+if [ "${1-}" = --hook ]; then
+  echo "git-agent-guard: AI agents may not commit or push in this repository ($reason). Stop and ask the user to do it." >&2
+else
+  echo "denied ($reason)"
+fi
+exit 1

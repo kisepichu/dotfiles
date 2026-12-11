@@ -22,6 +22,12 @@ packages=(
 )
 
 sudo apt-get update
+# Ubuntu's git predates 2.54, which ~/.config/git/config's hook.* needs.
+if ! command -v add-apt-repository >/dev/null; then
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y software-properties-common
+fi
+sudo add-apt-repository -y -n ppa:git-core/ppa
+sudo apt-get update
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "${packages[@]}"
 
 fish_path="$(command -v fish || true)"

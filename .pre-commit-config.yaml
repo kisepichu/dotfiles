@@ -21,6 +21,12 @@ repos:
         entry: scripts/test-cloudflared-access-ssh-proxy.sh
         language: system
         pass_filenames: false
+      - id: git-agent-guard
+        name: git-agent-guard decisions and agent commit hook
+        entry: scripts/test-git-agent-guard.sh
+        language: system
+        files: ^(dot_local/bin/executable_git-agent-guard|dot_config/git/config|scripts/test-git-agent-guard\.sh)$
+        pass_filenames: false
       - id: mise-config
         name: validate mise tool backends
         entry: scripts/test-mise-config.sh

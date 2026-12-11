@@ -1,0 +1,8 @@
+# Block commits (including merge, rebase, cherry-pick, and revert, which all run
+# prepare-commit-msg even with --no-verify) and pushes that an AI agent makes in
+# a repository where git-agent-guard denies it. hook.* needs Git 2.54+; older Git
+# ignores it and runs only the repository's own hooks.
+[hook "agent-guard"]
+	event = prepare-commit-msg
+	event = pre-push
+	command = ~/.local/bin/git-agent-guard --hook

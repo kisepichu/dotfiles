@@ -36,6 +36,7 @@ Recent landed work (since 2026-07-26):
 - macOS Homebrew packages consolidated into the repo-root `Brewfile`, applied with `brew bundle` by both `scripts/bootstrap-macos.sh` and `run_onchange_before_12-install-homebrew-packages.sh.tmpl` (re-runs when `Brewfile` changes)
 - macOS Docker runs on colima with Homebrew's `docker`, `docker-compose`, and `docker-buildx`; `run_after_28-link-docker-cli-plugins.sh.tmpl` links the plugins where the docker CLI finds them
 - Managed `~/.gitconfig` (macOS only) that includes the unmanaged `~/.gitconfig.local`, and a shared global ignore at `~/.config/git/ignore`
+- `~/.config/git/config` runs `git-agent-guard` as a `prepare-commit-msg` / `pre-push` hook (Git 2.54+), so agents cannot commit, merge, rebase, cherry-pick, revert, or push outside personal repositories even without the commit skill; fish on macOS puts Homebrew's git ahead of Apple's, and WSL Ubuntu takes git from `ppa:git-core/ppa`
 - yazi file manager on every platform via `mise`: fish `y` (cd on quit), yazi.nvim next to neo-tree, OS openers that use `wslview` on WSL, and tmux passthrough for image previews
 - tmux copy mode yanks via OSC 52 only (tmux-yank and the `clip.exe` pipe removed: clip.exe garbled UTF-8 on WSL), vim-like text objects (`viw`, `vi"`, `va(`, ...), regression test `scripts/test-tmux-copy-mode.sh`
 - WezTerm QuickSelect URL pattern no longer swallows a closing `)` / trailing punctuation; Windows WezTerm config is now repo-managed (WSL `chezmoi apply` copies it to `%USERPROFILE%\.wezterm.lua`) and `default_domain` follows the default WSL distro
@@ -87,7 +88,8 @@ Do not run `chezmoi --source . apply` casually if you do not want apt/mise chang
 
 Agent workflow:
 
-- `~/.claude/skills/commit/SKILL.md` (staging with `git add` is allowed in any repo; committing and pushing only when `origin` is under `kisepichu/` or the repo sets `git config agent.commitSkill true`, and `false` always forbids them)
+- `~/.claude/skills/commit/SKILL.md` (staging with `git add` is allowed in any repo; committing and pushing only when `git agent-guard` allows it: `origin` is under `kisepichu/` or the repo's `.git/config` sets `agent.allowCommit true`, and `false` always forbids them)
+- `~/.local/bin/git-agent-guard` (the commit skill's check, and the hook `~/.config/git/config` registers for processes with `CLAUDECODE`, `OMPCODE`, or `CODEX_THREAD_ID` set)
 - `~/.claude/skills/manager/SKILL.md` (runs parallel tmux-pane agent development as the manager role: delegates to orchestrators via nested `omp` panes up to 3 layers deep, resolves escalations, and leaves project-specific mechanics unfixed)
 - `~/.claude/skills/pr-review/` (Copilot or Claude reviewer; the Claude review CI setup lives in `references/claude-review-setup.md` and `templates/claude-review.yml`)
 - `~/.codex/skills/{commit,manager,pr-review}` and `~/.omp/agent/skills/{commit,manager,pr-review}` as symlinks to the matching `~/.claude/skills/*` (omp's user-level native skill root; it does not read `~/.claude/skills` unless the `claude` provider is enabled)
@@ -116,6 +118,7 @@ Core tools:
 - `~/.config/nvim/lua/plugins/*.lua`
 - `~/.config/mise/config.toml`
 - `~/.config/starship.toml`
+- `~/.config/git/config`
 - `~/.config/git/ignore`
 - `~/.config/yazi/yazi.toml`
 - `~/.config/iamb/config.toml` (Beeper profile, macros, downloads dir, iTerm2 image previews so ssh hosts do not pick Kitty, which WezTerm draws as boxes; see infra-private `docs/runbooks/leafeon-matrix-bridges.md`)
