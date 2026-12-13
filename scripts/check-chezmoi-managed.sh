@@ -80,6 +80,7 @@ require_source=(
   "run_onchange_after_41-install-windows-obs-gpu-watchdog.sh.tmpl"
   "run_onchange_after_42-install-windows-neru-config.sh.tmpl"
   "run_after_50-install-agent-clis.sh"
+  "run_after_51-configure-omp.sh"
 )
 
 require_ignored=(
