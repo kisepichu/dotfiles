@@ -62,6 +62,7 @@ require_source=(
   "Brewfile"
   "dot_config/karabiner/karabiner.json"
   "dot_config/aerospace/aerospace.toml"
+  "dot_config/neru/config.toml"
   "dot_glzr/glazewm/config.yaml"
   "dot_glzr/glazewm/window-picker.ahk"
   "dot_glzr/glazewm/window-picker-lib.ahk"
@@ -87,6 +88,7 @@ require_source=(
   "run_onchange_after_39-install-windows-rme-reset.sh.tmpl"
   "run_onchange_after_40-mise-install.sh.tmpl"
   "run_onchange_after_41-install-windows-obs-gpu-watchdog.sh.tmpl"
+  "run_onchange_after_42-install-windows-neru-config.sh.tmpl"
   "run_after_50-install-agent-clis.sh"
 )
 
@@ -95,6 +97,7 @@ require_ignored=(
   "AGENTS.md"
   "Brewfile"
   "docs"
+  ".config/neru"
   ".glzr"
   "mise.toml"
   "tasks"

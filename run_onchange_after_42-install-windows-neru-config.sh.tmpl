@@ -1,0 +1,62 @@
+{{- if eq .chezmoi.os "linux" -}}
+#!/usr/bin/env bash
+# WSL: Neru runs on the Windows host and reads %APPDATA%\neru\config.toml,
+# outside chezmoi's home, so copy the config there and have a running daemon
+# reload it. Symlinks into WSL are not usable from Windows. Re-runs whenever
+# the config changes. See docs/neru.md.
+# config.toml hash: {{ include "dot_config/neru/config.toml" | sha256sum }}
+set -euo pipefail
+
+if ! grep -qi microsoft /proc/version 2>/dev/null; then
+  exit 0
+fi
+
+if ! command -v wslvar >/dev/null 2>&1 || ! command -v wslpath >/dev/null 2>&1; then
+  echo "warning: wslvar/wslpath (wslu) not found; skipping Windows Neru config" >&2
+  exit 0
+fi
+
+# wslvar runs powershell.exe, which drains stdin unless it is redirected.
+appdata=$(wslvar APPDATA </dev/null 2>/dev/null || true)
+local_appdata=$(wslvar LOCALAPPDATA </dev/null 2>/dev/null || true)
+if [ -z "$appdata" ] || [ -z "$local_appdata" ]; then
+  echo "warning: could not resolve %APPDATA% or %LOCALAPPDATA%; skipping Windows Neru config" >&2
+  exit 0
+fi
+target_dir="$(wslpath "$appdata")/neru"
+target="$target_dir/config.toml"
+source_config={{ joinPath .chezmoi.sourceDir "dot_config/neru/config.toml" | quote }}
+
+mkdir -p "$target_dir"
+# Keep a hand-maintained config from before this script took over, once. A
+# config this script installed carries the "Source: dot_config/neru" header.
+if [ -f "$target" ] && [ ! -e "$target.pre-dotfiles" ] &&
+  ! grep -q '^# Source: dot_config/neru/config.toml' "$target" &&
+  ! cmp -s "$source_config" "$target"; then
+  cp "$target" "$target.pre-dotfiles"
+  echo "info: backed up existing $target to config.toml.pre-dotfiles"
+fi
+cp "$source_config" "$target"
+echo "info: installed Neru config to $target"
+
+if [ -f "$target_dir/config.override.toml" ]; then
+  echo "warning: $target_dir/config.override.toml (written by neru config set) overrides the repository config" >&2
+fi
+
+# Where scripts/install.ps1 upstream puts the executable.
+neru="$(wslpath "$local_appdata")/Programs/neru/neru.exe"
+if [ ! -f "$neru" ]; then
+  echo "warning: Neru is not installed. Install it from PowerShell with:" >&2
+  echo "  irm https://raw.githubusercontent.com/y3owk1n/neru/main/scripts/install.ps1 | iex" >&2
+elif ! validation=$("$neru" config validate </dev/null 2>&1); then
+  echo "warning: Neru rejects the config:" >&2
+  echo "$validation" >&2
+# status succeeds only when a daemon answers.
+elif ! "$neru" status </dev/null >/dev/null 2>&1; then
+  echo "info: Neru is not running; it reads the config when it starts"
+elif "$neru" config reload </dev/null >/dev/null 2>&1; then
+  echo "info: reloaded Neru"
+else
+  echo "warning: Neru did not reload the config; run neru config reload" >&2
+fi
+{{ end -}}

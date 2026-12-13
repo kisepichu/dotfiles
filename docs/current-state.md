@@ -1,6 +1,6 @@
 # Current State
 
-Last updated: 2026-11-22
+Last updated: 2026-12-13
 
 ## Summary
 
@@ -19,6 +19,7 @@ Implemented and committed:
 - Managed `starship` prompt config and `zoxide` activation
 - Managed WezTerm config: chezmoi target on macOS (`darwin` only via `.chezmoiignore`), copied to `%USERPROFILE%\.wezterm.lua` from WSL; on Windows it opens WSL over SSH (`docs/wezterm.md`)
 - Managed GlazeWM config and `Win+Space` AutoHotkey window picker for the Windows host, copied to `%USERPROFILE%\.glzr\glazewm\` from WSL (`docs/window-manager-windows.md`)
+- Managed Neru config (keyboard hints and grids for the mouse) for the Windows host, copied to `%APPDATA%\neru\config.toml` from WSL; hotkeys moved to `Ctrl+Alt` (`docs/neru.md`)
 - WSL Ubuntu / macOS / NixOS bootstrap scripts
 - Repo-root `mise.toml` so bootstrap activates `chezmoi` without mise's inactive-tool warning
 - Optional WSL Ubuntu Docker Engine install script
@@ -134,6 +135,7 @@ Run scripts:
 - `run_onchange_after_35-install-windows-wezterm-config.sh.tmpl` (WSL, copies the WezTerm config to the Windows host)
 - `run_onchange_after_36-install-windows-glazewm-config.sh.tmpl` (WSL, copies the GlazeWM config and window picker to the Windows host, reloads GlazeWM, and reports missing host setup)
 - `run_onchange_after_37-setup-windows-wezterm-ssh.sh.tmpl` (WSL, sets up the SSH path the Windows WezTerm opens WSL with: key, `authorized_keys` line, known_hosts, `Host wsl` in `%USERPROFILE%\.ssh\config`, `instanceIdleTimeout=-1` in `%USERPROFILE%\.wslconfig`)
+- `run_onchange_after_42-install-windows-neru-config.sh.tmpl` (WSL, copies the Neru config to the Windows host, validates it, and reloads a running daemon)
 - `run_after_28-link-docker-cli-plugins.sh.tmpl` (macOS)
 - `run_onchange_after_40-mise-install.sh.tmpl`
 - `run_after_50-install-agent-clis.sh`
