@@ -23,3 +23,8 @@ set_setting() {
 # width, which tmux scrolls through on the terminal for seconds in a long
 # session. Earlier output keeps the width it was drawn at.
 set_setting tui.resizeScrollback preserve
+
+# Do not predict the next message as ghost text in the empty composer after
+# each turn: it pre-fills a reply nobody asked for, and every prediction is one
+# more billed request over the whole conversation.
+set_setting composer.predictions false
