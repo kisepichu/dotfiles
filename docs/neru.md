@@ -49,17 +49,38 @@ WSL で `chezmoi apply` すると、`run_onchange_after_42-install-windows-neru-
 
 | キー | 動作 |
 |---|---|
-| `Shift+H` / `Shift+J` / `Shift+K` / `Shift+L` | カーソルを左 / 下 / 上 / 右へ 10 px 動かす |
-| `Return` | 左クリック |
-| `Shift+R` / `Shift+M` | 右 / 中クリック |
-| `Shift+I` → `Shift+U` | ドラッグ&ドロップ (`Shift+I` で左ボタンを押し、動かして `Shift+U` で離す) |
+| 矢印キー | カーソルを 10 px 動かす (Neru の既定) |
+| `Return` / `Shift+L` | 左クリック (`Return` は追加。vim モードも `Return` でクリックする) |
+| `Shift+R` / `Shift+M` | 右 / 中クリック (Neru の既定) |
+| `;` | ドラッグ&ドロップ。1 回目で左ボタンを押し、動かして 2 回目で離す。押したまま `Escape` で抜けても離れる |
 
-Neru の既定では移動が矢印キー、左クリックが `Shift+L` だが、移動を `Shift+H/J/K/L` に
-変えたので `Shift+L` とぶつかり、左クリックを `Return` に移した (vim モードも
-`Return` でクリックする)。矢印キーは外した。小文字の `h j k l` はそのまま、hints の
-ラベル、grid のキー、bisect の分割、scroll のスクロールに使われる。この既定は
-hints、grid、recursive grid、bisect、scroll がそれぞれ持っているので、設定ではモード
-ごとに同じ表を書いている。
+この表はモードごとの既定に重ねる形で、hints、grid、recursive grid、bisect、scroll の
+それぞれに同じものを書いている (既定をモードごとに持っているため)。
+
+### ドラッグを `Shift+I` / `Shift+U` から `;` に変えた理由
+
+既定の `Shift+I` (押す) / `Shift+U` (離す) でドラッグすると、Shift が押しっぱなしに
+なることがある (Neru 1.64.0、Windows)。
+
+- Neru は「Shift なしのドラッグ」にするため、`Shift+I` で左ボタンを押す前に、押されて
+  いる Shift を OS 上でいったん離し、ドラッグの終わりに押し直す
+  (`internal/adapter/platform/windows/modifiers.go` の `keepForRelease`)。
+- その間にユーザーが Shift から指を離し、`Escape` などでモードを抜けてドラッグを
+  終えると、押し直した Shift を離すものがなく、もう一度 Shift をタップするまで押された
+  ままになる。
+- `Shift+U` で終えたときは押しっぱなしにならないが、ドロップに Shift が付く
+  (エクスプローラーでは、コピーでなく移動になる)。
+
+修飾キーなしでドラッグを始めれば、Neru は何も離さないので押し直しも起きない。そこで
+`action left_click --toggle` を `;` に割り当て、`Shift+I` / `Shift+U` は外した。`;` は
+hints のラベル (`asdfghjkl`)、grid のキー、recursive grid のセル、bisect の分割、
+scroll のキーのどれにも使われていない。この PC のキーボードは US 101 キー
+(`LayerDriver JPN = kbd101.dll`) で、`;` は `L` の右。
+
+移動は一時 `Shift+H/J/K/L` にしたが、矢印キーに戻した。Shift を押したままカーソルが
+動くので、Shift+マウス移動で反応するもの (Yomitan のポップアップ辞書) が開く。修飾
+キーなしの `h j k l` は、hints のラベル、grid のキー、recursive grid のセル
+(`h j k`)、bisect の分割、scroll のスクロールとぶつかる。
 
 ### 既定のキーから変えた理由
 
