@@ -1,8 +1,8 @@
 name: Claude Review
 
-# On-demand PR review by Claude, triggered by an "@claude" comment.
-# Paired with the /pr-review skill (`/pr-review claude`), which posts the
-# trigger comment and then polls for claude[bot]'s inline review + summary.
+# On-demand PR review by Claude, triggered by an "@claude review" comment on
+# the PR. Claude posts inline findings and one summary comment with a
+# CLAUDE_REVIEW sentinel line.
 #
 # Prerequisites (one-time, per repo):
 #   1. Authorize the Claude GitHub App on this repo (github.com app install,
@@ -91,5 +91,5 @@ jobs:
                   CLAUDE_REVIEW: no issues found
               - Otherwise (you posted inline comments):
                   CLAUDE_REVIEW: <N> issue(s) -- see inline comments
-            The sentinel line is REQUIRED: an automated loop reads it to know the
-            review finished and whether there were findings. Do not omit it.
+            The sentinel line is REQUIRED: it tells the reader the review finished
+            and whether there were findings. Do not omit it.

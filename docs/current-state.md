@@ -92,9 +92,8 @@ Agent workflow:
 - `~/.claude/skills/commit/SKILL.md` (staging with `git add` is allowed in any repo; committing and pushing only when `git agent-guard` allows it: `origin` is under `kisepichu/` or the repo's `.git/config` sets `agent.allowCommit true`, and `false` always forbids them)
 - `~/.local/bin/git-agent-guard` (the commit skill's check, and the hook `~/.config/git/config` registers for processes with `CLAUDECODE`, `OMPCODE`, or `CODEX_THREAD_ID` set)
 - `~/.claude/skills/manager/SKILL.md` (runs parallel tmux-pane agent development as the manager role: delegates to orchestrators via nested `omp` panes up to 3 layers deep, resolves escalations, and leaves project-specific mechanics unfixed)
-- `~/.claude/skills/pr-review/` (Copilot or Claude reviewer; the Claude review CI setup lives in `references/claude-review-setup.md` and `templates/claude-review.yml`)
-- `~/.codex/skills/{commit,manager,pr-review}` and `~/.omp/agent/skills/{commit,manager,pr-review}` as symlinks to the matching `~/.claude/skills/*` (omp's user-level native skill root; it does not read `~/.claude/skills` unless the `claude` provider is enabled)
-- `.chezmoiremove` deletes the retired `pr`, `review`, `spec-setup`, `setup-pr-review-workflow`, `skill-improvement` skills and the `spec-*` Claude commands from existing machines
+- `~/.codex/skills/{commit,manager}` and `~/.omp/agent/skills/{commit,manager}` as symlinks to the matching `~/.claude/skills/*` (omp's user-level native skill root; it does not read `~/.claude/skills` unless the `claude` provider is enabled)
+- `.chezmoiremove` deletes the retired `pr`, `pr-review`, `review`, `spec-setup`, `setup-pr-review-workflow`, `skill-improvement` skills and the `spec-*` Claude commands from existing machines
 - `~/.local/bin/omp-panes` records the omp session open in each tmux pane (`omp-panes save`) and reopens it in the same pane after tmux-resurrect restores the panes (`omp-panes restore`); macOS and Linux
 - `~/.config/chezmoi/chezmoi.toml` with `~/repos/dotfiles` as the default source
 
