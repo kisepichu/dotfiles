@@ -1,0 +1,98 @@
+# Neru config for the Windows host.
+#
+# Source: dot_config/neru/config.toml in the dotfiles repository. From WSL,
+# `chezmoi apply` runs run_onchange_after_42-install-windows-neru-config.sh,
+# which copies this file to %APPDATA%\neru\config.toml and reloads a running
+# daemon. Edit the repository copy, not the installed one. `neru config set`
+# writes config.override.toml beside it, which wins over this file.
+#
+# Notes and keys: docs/neru.md. Only what differs from Neru's defaults is
+# written here; every other option keeps its default.
+
+# The default Ctrl+Shift chords are taken: WezTerm copies on Ctrl+Shift+C and
+# opens QuickSelect on Ctrl+Shift+Space, and Brave opens DevTools on
+# Ctrl+Shift+C and toggles the bookmarks bar on Ctrl+Shift+B. Win belongs to
+# GlazeWM and Windows. Ctrl+Alt keeps the default letters, except bisect:
+# another program on this host registers Ctrl+Alt+B, so bisect takes D
+# (divide). Binding a mode to a new chord drops its default chord.
+[hotkeys]
+"Ctrl+Alt+Space" = "hints --action left_click" # click on select, like Vimium's f
+"Ctrl+Alt+C" = "recursive_grid"
+"Ctrl+Alt+G" = "grid"
+"Ctrl+Alt+D" = "bisect"
+"Ctrl+Alt+S" = "scroll"
+"Ctrl+Alt+M" = "monitor_select"
+
+# Keys inside the modes. Shift+H/J/K/L move the cursor 10 px in place of the
+# arrows. Shift+L was left click, so left click moves to Return, the key vim
+# mode clicks with too. Right click (Shift+R), middle click (Shift+M) and drag
+# (Shift+I presses, Shift+U releases) keep their defaults. Each mode that
+# ships these keys needs its own table, merged over that mode's defaults
+# (recursive_grid's sits with its layout below); a lowercase h/j/k/l stays a
+# hint label, grid key, bisect cut or scroll key.
+[hints.hotkeys]
+"Return" = "action left_click"
+"Shift+H" = "action move_mouse_relative --dx=-10 --dy=0"
+"Shift+J" = "action move_mouse_relative --dx=0 --dy=10"
+"Shift+K" = "action move_mouse_relative --dx=0 --dy=-10"
+"Shift+L" = "action move_mouse_relative --dx=10 --dy=0"
+"Up" = "__disabled__"
+"Down" = "__disabled__"
+"Left" = "__disabled__"
+"Right" = "__disabled__"
+
+[grid.hotkeys]
+"Return" = "action left_click"
+"Shift+H" = "action move_mouse_relative --dx=-10 --dy=0"
+"Shift+J" = "action move_mouse_relative --dx=0 --dy=10"
+"Shift+K" = "action move_mouse_relative --dx=0 --dy=-10"
+"Shift+L" = "action move_mouse_relative --dx=10 --dy=0"
+"Up" = "__disabled__"
+"Down" = "__disabled__"
+"Left" = "__disabled__"
+"Right" = "__disabled__"
+
+[bisect.hotkeys]
+"Return" = "action left_click"
+"Shift+H" = "action move_mouse_relative --dx=-10 --dy=0"
+"Shift+J" = "action move_mouse_relative --dx=0 --dy=10"
+"Shift+K" = "action move_mouse_relative --dx=0 --dy=-10"
+"Shift+L" = "action move_mouse_relative --dx=10 --dy=0"
+"Up" = "__disabled__"
+"Down" = "__disabled__"
+"Left" = "__disabled__"
+"Right" = "__disabled__"
+
+[scroll.hotkeys]
+"Return" = "action left_click"
+"Shift+H" = "action move_mouse_relative --dx=-10 --dy=0"
+"Shift+J" = "action move_mouse_relative --dx=0 --dy=10"
+"Shift+K" = "action move_mouse_relative --dx=0 --dy=-10"
+"Shift+L" = "action move_mouse_relative --dx=10 --dy=0"
+"Up" = "__disabled__"
+"Down" = "__disabled__"
+"Left" = "__disabled__"
+"Right" = "__disabled__"
+
+# 6x3 instead of 3x3, so each key narrows to 1/18 of the area. Keys fill the
+# cells left to right, then top to bottom: rows ertyui, dfghjk, cvbnm,. None
+# of them is bound in the mode (Space resets, Backspace backs up).
+[recursive_grid]
+grid_cols = 6
+grid_rows = 3
+keys = "ertyuidfghjkcvbnm,"
+
+[recursive_grid.hotkeys]
+"Return" = "action left_click"
+"Shift+H" = "action move_mouse_relative --dx=-10 --dy=0"
+"Shift+J" = "action move_mouse_relative --dx=0 --dy=10"
+"Shift+K" = "action move_mouse_relative --dx=0 --dy=-10"
+"Shift+L" = "action move_mouse_relative --dx=10 --dy=0"
+"Up" = "__disabled__"
+"Down" = "__disabled__"
+"Left" = "__disabled__"
+"Right" = "__disabled__"
+
+# Two displays: monitor_select moves the cursor to the other one.
+[monitor_select]
+enabled = true

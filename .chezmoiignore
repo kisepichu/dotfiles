@@ -17,6 +17,8 @@
 {{- if not (or (eq .chezmoi.os "darwin") (and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "nixos"))) }}
 /.config/wezterm/
 {{- end }}
+{{- /* Neru runs only on the Windows host, which reads %APPDATA%\neru; WSL copies it there. */}}
+/.config/neru/
 {{- /* Windows-host files; WSL copies Reset-RME.ps1 to Windows instead. */}}
 {{- if ne .chezmoi.os "windows" }}
 /.glzr/
