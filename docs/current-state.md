@@ -43,6 +43,7 @@ Recent landed work (since 2026-07-26):
 - WezTerm QuickSelect URL pattern no longer swallows a closing `)` / trailing punctuation; Windows WezTerm config is now repo-managed (WSL `chezmoi apply` copies it to `%USERPROFILE%\.wezterm.lua`) and `default_domain` follows the default WSL distro
 - tmux test scripts run the server with a throwaway HOME so tpm / resurrect / continuum never touch real session data
 - omp repaints only the screen on a width change such as a tmux zoom (`tui.resizeScrollback: preserve`, set by `run_after_51-configure-omp.sh`); output from before keeps its old width
+- omp no longer predicts the next message as ghost text in the empty composer (`composer.predictions: false`, set by `run_after_51-configure-omp.sh`)
 - omp inside tmux on macOS draws images as SIXEL (`PI_FORCE_IMAGE_PROTOCOL` in `~/.tmux.conf`) until omp fixes misplaced Kitty images under tmux ([can1357/oh-my-pi#19396](https://github.com/can1357/oh-my-pi/issues/19396))
 - `develop` retired after the last release (#57): feature branches merge into `main` directly
 - The Windows WezTerm opens WSL with its built-in SSH client (`SSH:wsl` over `127.0.0.1:22`) instead of the WSL domain, whose bundled pre-1.22 ConPTY drops image escape sequences; `wezterm.lua` starts WSL at GUI startup, and `run_onchange_after_37-setup-windows-wezterm-ssh.sh.tmpl` writes the key, known_hosts, the `Host wsl` block and `instanceIdleTimeout=-1` in `.wslconfig` so WSL keeps running without a `wsl.exe` session (#65)
@@ -139,7 +140,7 @@ Run scripts:
 - `run_after_28-link-docker-cli-plugins.sh.tmpl` (macOS)
 - `run_onchange_after_40-mise-install.sh.tmpl`
 - `run_after_50-install-agent-clis.sh`
-- `run_after_51-configure-omp.sh` (sets single omp settings with `omp config set`, since omp rewrites `~/.omp/agent/config.yml` itself: `tui.resizeScrollback: preserve`, so a tmux zoom repaints only the screen instead of replaying the whole transcript)
+- `run_after_51-configure-omp.sh` (sets single omp settings with `omp config set`, since omp rewrites `~/.omp/agent/config.yml` itself: `tui.resizeScrollback: preserve`, so a tmux zoom repaints only the screen instead of replaying the whole transcript; `composer.predictions: false`, so no predicted reply is pre-filled in the composer)
 
 Optional scripts:
 
