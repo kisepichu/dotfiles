@@ -23,56 +23,41 @@
 "Ctrl+Alt+S" = "scroll"
 "Ctrl+Alt+M" = "monitor_select"
 
-# Keys inside the modes. Shift+H/J/K/L move the cursor 10 px in place of the
-# arrows. Shift+L was left click, so left click moves to Return, the key vim
-# mode clicks with too. Right click (Shift+R), middle click (Shift+M) and drag
-# (Shift+I presses, Shift+U releases) keep their defaults. Each mode that
-# ships these keys needs its own table, merged over that mode's defaults
-# (recursive_grid's sits with its layout below); a lowercase h/j/k/l stays a
-# hint label, grid key, bisect cut or scroll key.
+# Keys inside the modes, merged over each mode's defaults: the arrows move the
+# cursor 10 px, Shift+L/R/M click left/right/middle, and Return clicks left too
+# (the key vim mode clicks with). Each mode that ships these keys needs its own
+# table (recursive_grid's sits with its layout below).
+#
+# Drag is ; (press, then ; again to drop) in place of Shift+I / Shift+U. Neru
+# 1.64.0 on Windows lifts a held Shift while a drag starts and presses it back
+# when the drag ends; if Shift was let go meanwhile and the drag ends with
+# Escape or a mode exit, Shift stays down until it is tapped again, and a drop
+# on Shift+U carries Shift (Explorer moves instead of copying). A drag started
+# without a modifier has nothing to put back. ; is no hint label, grid key,
+# bisect cut or scroll key.
 [hints.hotkeys]
 "Return" = "action left_click"
-"Shift+H" = "action move_mouse_relative --dx=-10 --dy=0"
-"Shift+J" = "action move_mouse_relative --dx=0 --dy=10"
-"Shift+K" = "action move_mouse_relative --dx=0 --dy=-10"
-"Shift+L" = "action move_mouse_relative --dx=10 --dy=0"
-"Up" = "__disabled__"
-"Down" = "__disabled__"
-"Left" = "__disabled__"
-"Right" = "__disabled__"
+";" = "action left_click --toggle"
+"Shift+I" = "__disabled__"
+"Shift+U" = "__disabled__"
 
 [grid.hotkeys]
 "Return" = "action left_click"
-"Shift+H" = "action move_mouse_relative --dx=-10 --dy=0"
-"Shift+J" = "action move_mouse_relative --dx=0 --dy=10"
-"Shift+K" = "action move_mouse_relative --dx=0 --dy=-10"
-"Shift+L" = "action move_mouse_relative --dx=10 --dy=0"
-"Up" = "__disabled__"
-"Down" = "__disabled__"
-"Left" = "__disabled__"
-"Right" = "__disabled__"
+";" = "action left_click --toggle"
+"Shift+I" = "__disabled__"
+"Shift+U" = "__disabled__"
 
 [bisect.hotkeys]
 "Return" = "action left_click"
-"Shift+H" = "action move_mouse_relative --dx=-10 --dy=0"
-"Shift+J" = "action move_mouse_relative --dx=0 --dy=10"
-"Shift+K" = "action move_mouse_relative --dx=0 --dy=-10"
-"Shift+L" = "action move_mouse_relative --dx=10 --dy=0"
-"Up" = "__disabled__"
-"Down" = "__disabled__"
-"Left" = "__disabled__"
-"Right" = "__disabled__"
+";" = "action left_click --toggle"
+"Shift+I" = "__disabled__"
+"Shift+U" = "__disabled__"
 
 [scroll.hotkeys]
 "Return" = "action left_click"
-"Shift+H" = "action move_mouse_relative --dx=-10 --dy=0"
-"Shift+J" = "action move_mouse_relative --dx=0 --dy=10"
-"Shift+K" = "action move_mouse_relative --dx=0 --dy=-10"
-"Shift+L" = "action move_mouse_relative --dx=10 --dy=0"
-"Up" = "__disabled__"
-"Down" = "__disabled__"
-"Left" = "__disabled__"
-"Right" = "__disabled__"
+";" = "action left_click --toggle"
+"Shift+I" = "__disabled__"
+"Shift+U" = "__disabled__"
 
 # 6x3 instead of 3x3, so each key narrows to 1/18 of the area. Keys fill the
 # cells left to right, then top to bottom: rows ertyui, dfghjk, cvbnm,. None
@@ -84,14 +69,9 @@ keys = "ertyuidfghjkcvbnm,"
 
 [recursive_grid.hotkeys]
 "Return" = "action left_click"
-"Shift+H" = "action move_mouse_relative --dx=-10 --dy=0"
-"Shift+J" = "action move_mouse_relative --dx=0 --dy=10"
-"Shift+K" = "action move_mouse_relative --dx=0 --dy=-10"
-"Shift+L" = "action move_mouse_relative --dx=10 --dy=0"
-"Up" = "__disabled__"
-"Down" = "__disabled__"
-"Left" = "__disabled__"
-"Right" = "__disabled__"
+";" = "action left_click --toggle"
+"Shift+I" = "__disabled__"
+"Shift+U" = "__disabled__"
 
 # Two displays: monitor_select moves the cursor to the other one.
 [monitor_select]
