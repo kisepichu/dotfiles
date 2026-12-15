@@ -46,11 +46,15 @@ omp を待たせない。
 | `@agent_session_id` | omp の session id |
 
 **人間待ち** は `blocked` (ask、ツールの承認、plan の確認) と `done` (ターンが終わり、
-まだ人間がその pane を見ていない)。`working` の間は epoch を 5 分ごとに打ち直すので、
-古い `working` は後片付けせずに死んだ omp と分かる。omp が終わると 4 つとも消える。
+まだ人間がその pane を見ていない)。background の job や subagent の結果を待つ間、retry
+や compaction の間は run が続いているので `working` のまま。`working` の間は epoch を
+5 分ごとに打ち直すので、古い `working` は後片付けせずに死んだ omp と分かる。`blocked`
+と `done` の epoch は待ち始めの時刻のままで、sv はこれで古い順に並べる。omp が終わると
+4 つとも消える。
 
 形は tmux-ide の self-report と同じ (`@agent_state` の state と epoch) なので、後から
-tmux-ide を試せる。
+tmux-ide を試せる。ただし tmux-ide は 10 分より古い `blocked` を stale とみなすので、
+長く待っている `blocked` は tmux-ide では stale に見える。
 
 `done` は、人間がその pane に focus すると tmux の `pane-focus-in` hook が `idle:<今の
 epoch>` に変える。focus したままの pane でターンが終わったときは、一度ほかの pane に移
@@ -117,3 +121,8 @@ Windows では別の GUI プロセスに title の違うタブと window を作�
 `~/.local/bin/sv` で、title、`prefix + a` / `prefix + M-n` (sv が成功、失敗、無いとき)、
 focus での `done` → `idle` (ほかの state は変えない、nvim の自動 zoom の hook も残る)、
 `@sv_waiting` の表示を確かめる。`dot_tmux.conf` を変えると prek が走らせる。
+
+`scripts/test-tmux-agent-state.sh` は、omp extension に omp のイベントを流し、別の tmux
+server の pane に残る option を確かめる (各遷移、subagent と入れ子の omp が書かないこ
+と、5 分ごとの打ち直し、hook の `idle` を上書きしないこと、tmux の起動に失敗した後の書
+き直し、終わるときの unset)。extension を変えると prek が走らせる。
