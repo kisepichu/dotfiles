@@ -76,6 +76,12 @@ repos:
         language: system
         files: ^(dot_tmux\.conf|scripts/test-tmux-copy-mode\.sh)$
         pass_filenames: false
+      - id: tmux-agent-attention
+        name: tmux agent attention (titles, sv bindings, done -> idle on focus)
+        entry: scripts/test-tmux-agent-attention.sh
+        language: system
+        files: ^(dot_tmux\.conf|scripts/test-tmux-agent-attention\.sh)$
+        pass_filenames: false
       - id: glazewm-window-picker
         name: GlazeWM window picker helpers (Windows host AutoHotkey)
         entry: scripts/test-glazewm-window-picker.sh

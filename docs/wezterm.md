@@ -88,6 +88,13 @@ Windows では `pcall(require, "termveil")` で `%USERPROFILE%\.wezterm\termveil
 セル寸法を WSL の `termveild` へ送るための任意連携で、モジュールが無いマシンや
 `termveild` 停止中は無音で何もしない。
 
+## omp の人間待ちへのタブ切り替え
+
+`user-var-changed` でユーザー変数 `sv_focus` (値は `<host_short> <nonce>`) を受けると、
+pane の title が `<host_short>:` で始まるタブに切り替える。title は tmux の
+`set-titles` が `<host_short>:<session>:<window>` にしたもので、ユーザー変数は sv が別の
+ホストの omp に飛ぶときに送る。全 OS 共通。仕組みと使い方は `docs/agent-attention.md`。
+
 ## Kitty 画像を切る理由
 
 `enable_kitty_graphics = false` で、全 OS で Kitty の画像を受け付けない。
