@@ -105,6 +105,60 @@ if is_windows then
 	end
 end
 
+-- Agent jump -----------------------------------------------------------------
+-- When sv jumps to an omp agent on another host, it sets the user var
+-- sv_focus to "<host_short> <nonce>" on the tty of the tmux client that asked
+-- (OSC 1337 SetUserVar). Only the host is read: WezTerm fires
+-- user-var-changed on every SetUserVar, even when the value repeats.
+-- tmux's set-titles makes a pane title start with "<host_short>:", so
+-- activate the tab showing that host, preferring the window of the asking
+-- pane. See docs/agent-attention.md.
+local function tab_shows_host(tab, prefix)
+	for _, p in ipairs(tab:panes()) do
+		if p:get_title():sub(1, #prefix) == prefix then
+			return true
+		end
+	end
+	return false
+end
+
+wezterm.on("user-var-changed", function(window, pane, name, value)
+	if name ~= "sv_focus" then
+		return
+	end
+	local host = value:match("^(%S+)")
+	if not host then
+		return
+	end
+	local prefix = host .. ":"
+	if tab_shows_host(pane:tab(), prefix) then
+		return
+	end
+	local own = window:mux_window()
+	local own_id = own:window_id()
+	-- Windows of other workspaces are off screen, and gui_window() raises
+	-- for them.
+	local workspace = wezterm.mux.get_active_workspace()
+	local windows = { own }
+	for _, w in ipairs(wezterm.mux.all_windows()) do
+		if w:window_id() ~= own_id and w:get_workspace() == workspace then
+			table.insert(windows, w)
+		end
+	end
+	for _, w in ipairs(windows) do
+		for _, tab in ipairs(w:tabs()) do
+			if tab_shows_host(tab, prefix) then
+				tab:activate()
+				if w:window_id() ~= own_id then
+					w:gui_window():focus()
+				end
+				return
+			end
+		end
+	end
+	window:toast_notification("sv", "No WezTerm tab shows " .. host, nil, 4000)
+end)
+
 -- QuickSelect ----------------------------------------------------------------
 -- User patterns are tried before WezTerm's built-ins (paths, hashes, UUIDs,
 -- IPs, ... stay enabled). The built-in URL pattern is `scheme://\S+`, which
