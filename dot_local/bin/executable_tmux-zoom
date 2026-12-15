@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Zoom or unzoom a tmux pane running omp, and redraw omp's earlier output at the new width.
+
+  tmux-zoom <pane>            what prefix + z runs on an omp pane
+
+omp leaves output already in tmux's history at the width it was drawn at
+(tui.resizeScrollback: preserve, set by run_after_51-configure-omp.sh). This
+also sends omp's display reset (Alt+L), which clears the history and writes the
+whole transcript again at the new width, and keeps the pane in copy mode until
+omp has written it: tmux then sends the terminal the copy-mode view instead of
+every replayed row, which scrolls for seconds in a long session. A pane that
+was in copy mode goes back to it, at the bottom. A pane not running omp, or
+whose output is already piped elsewhere, gets a plain zoom.
+"""
+import os
+import select
+import shlex
+import subprocess
+import sys
+import tempfile
+import time
+
+ED3 = b"\x1b[3J"  # the replay starts by clearing the history
+# omp writes ED3 0.1-0.3 s after the key. When the key goes elsewhere (to a
+# running `!` command), none comes, and the pane is left as a plain zoom.
+START_TIMEOUT = 2.0
+# The replay is one burst (gaps up to 7 ms over 1.4 MB); while a reply streams,
+# omp redraws every 33 ms, so a gap this long ends the replay.
+QUIET = 0.03
+END_TIMEOUT = 3.0
+
+
+def tmux(*args: str) -> str:
+    return subprocess.run(["tmux", *args], check=True, capture_output=True, text=True).stdout.rstrip("\n")
+
+
+def wait_for_replay(fd: int) -> None:
+    tail = b""
+    deadline = time.monotonic() + START_TIMEOUT
+    while ED3 not in tail:
+        left = deadline - time.monotonic()
+        if left <= 0 or not select.select([fd], [], [], left)[0]:
+            return
+        tail = tail[-(len(ED3) - 1):] + os.read(fd, 65536)
+    deadline = time.monotonic() + END_TIMEOUT
+    while (left := deadline - time.monotonic()) > 0 and select.select([fd], [], [], min(QUIET, left))[0]:
+        os.read(fd, 65536)
+
+
+def main() -> None:
+    pane = sys.argv[1]
+    command, mode, piped = tmux("display", "-p", "-t", pane, "#{pane_current_command}\t#{pane_mode}\t#{pane_pipe}").split("\t")
+    if command != "omp" or piped == "1":
+        tmux("resize-pane", "-Z", "-t", pane)
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        fifo = os.path.join(tmp, "out")
+        os.mkfifo(fifo)
+        fd = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
+        # Hold a write end, so reads wait for output instead of seeing EOF before cat opens the FIFO.
+        hold = os.open(fifo, os.O_WRONLY)
+        try:
+            tmux("pipe-pane", "-O", "-t", pane, f"exec cat > {shlex.quote(fifo)}")
+            # A key sent to a pane in copy mode goes to copy mode, not to omp.
+            cancel = ["send-keys", "-t", pane, "-X", "cancel", ";"] if mode == "copy-mode" else []
+            tmux(*cancel, "resize-pane", "-Z", "-t", pane, ";", "send-keys", "-t", pane, "M-l", ";", "copy-mode", "-t", pane)
+            wait_for_replay(fd)
+        finally:
+            # A key pressed meanwhile may have left copy mode already.
+            leave = ["if-shell", "-F", "-t", pane, "#{pane_in_mode}", f"send-keys -t {pane} -X cancel"]
+            back = [";", "copy-mode", "-t", pane] if mode == "copy-mode" else []
+            tmux("pipe-pane", "-t", pane, ";", *leave, *back)
+            os.close(hold)
+            os.close(fd)
+
+
+if __name__ == "__main__":
+    main()

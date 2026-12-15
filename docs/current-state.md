@@ -42,7 +42,7 @@ Recent landed work (since 2026-07-26):
 - tmux copy mode yanks via OSC 52 only (tmux-yank and the `clip.exe` pipe removed: clip.exe garbled UTF-8 on WSL), vim-like text objects (`viw`, `vi"`, `va(`, ...), regression test `scripts/test-tmux-copy-mode.sh`
 - WezTerm QuickSelect URL pattern no longer swallows a closing `)` / trailing punctuation; Windows WezTerm config is now repo-managed (WSL `chezmoi apply` copies it to `%USERPROFILE%\.wezterm.lua`) and `default_domain` follows the default WSL distro
 - tmux test scripts run the server with a throwaway HOME so tpm / resurrect / continuum never touch real session data
-- omp repaints only the screen on a width change such as a tmux zoom (`tui.resizeScrollback: preserve`, set by `run_after_51-configure-omp.sh`); output from before keeps its old width
+- omp repaints only the screen on a width change such as a tmux zoom (`tui.resizeScrollback: preserve`, set by `run_after_51-configure-omp.sh`); output from before keeps its old width, except that `prefix z` on an omp pane redraws it at the new width out of sight in copy mode (`~/.local/bin/tmux-zoom`)
 - omp no longer predicts the next message as ghost text in the empty composer (`composer.predictions: false`, set by `run_after_51-configure-omp.sh`)
 - omp inside tmux on macOS draws images as SIXEL (`PI_FORCE_IMAGE_PROTOCOL` in `~/.tmux.conf`) until omp fixes misplaced Kitty images under tmux ([can1357/oh-my-pi#19396](https://github.com/can1357/oh-my-pi/issues/19396))
 - `develop` retired after the last release (#57): feature branches merge into `main` directly
@@ -96,6 +96,7 @@ Agent workflow:
 - `~/.claude/skills/manager/SKILL.md` (runs parallel tmux-pane agent development as the manager role: delegates to orchestrators via nested `omp` panes up to 3 layers deep, resolves escalations, and leaves project-specific mechanics unfixed)
 - `~/.codex/skills/{commit,manager}` and `~/.omp/agent/skills/{commit,manager}` as symlinks to the matching `~/.claude/skills/*` (omp's user-level native skill root; it does not read `~/.claude/skills` unless the `claude` provider is enabled)
 - `.chezmoiremove` deletes the retired `pr`, `pr-review`, `review`, `spec-setup`, `setup-pr-review-workflow`, `skill-improvement` skills and the `spec-*` Claude commands from existing machines
+- `~/.local/bin/tmux-zoom` (what `prefix z` runs on an omp pane: zooms, sends omp's display reset Alt+L, and holds the pane in copy mode until omp has rewritten the transcript at the new width, so tmux does not scroll the replay through on the terminal)
 - `~/.local/bin/omp-panes` records the omp session open in each tmux pane (`omp-panes save`) and reopens it in the same pane after tmux-resurrect restores the panes (`omp-panes restore`); macOS and Linux
 - `~/.config/chezmoi/chezmoi.toml` with `~/repos/dotfiles` as the default source
 
