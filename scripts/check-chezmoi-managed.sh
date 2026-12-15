@@ -37,6 +37,7 @@ require_managed=(
   ".config/nvim/lazy-lock.json"
   ".config/nvim/lazyvim.json"
   ".config/nvim/stylua.toml"
+  ".omp/agent/extensions/tmux-agent-state.ts"
   ".omp/agent/skills/commit"
   ".omp/agent/skills/manager"
   ".local/bin/cloudflared-access-ssh-proxy"

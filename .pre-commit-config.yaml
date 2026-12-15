@@ -82,6 +82,12 @@ repos:
         language: system
         files: ^(dot_tmux\.conf|scripts/test-tmux-agent-attention\.sh)$
         pass_filenames: false
+      - id: tmux-agent-state
+        name: omp extension that reports agent state to tmux pane options
+        entry: scripts/test-tmux-agent-state.sh
+        language: system
+        files: ^(dot_omp/private_agent/extensions/tmux-agent-state\.ts|scripts/test-tmux-agent-state\.(sh|ts))$
+        pass_filenames: false
       - id: glazewm-window-picker
         name: GlazeWM window picker helpers (Windows host AutoHotkey)
         entry: scripts/test-glazewm-window-picker.sh
