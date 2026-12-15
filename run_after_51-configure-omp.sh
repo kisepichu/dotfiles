@@ -21,7 +21,8 @@ set_setting() {
 # On a width change, such as a tmux zoom, repaint only the screen instead of
 # clearing the pane's history and replaying the whole transcript at the new
 # width, which tmux scrolls through on the terminal for seconds in a long
-# session. Earlier output keeps the width it was drawn at.
+# session. Earlier output keeps the width it was drawn at; prefix + z on an omp
+# pane redraws it at the new width (~/.local/bin/tmux-zoom).
 set_setting tui.resizeScrollback preserve
 
 # Do not predict the next message as ghost text in the empty composer after

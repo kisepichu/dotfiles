@@ -42,6 +42,7 @@ require_managed=(
   ".local/bin/cloudflared-access-ssh-proxy"
   ".local/bin/git-agent-guard"
   ".local/bin/omp-panes"
+  ".local/bin/tmux-zoom"
   ".tmux.conf"
   ".tmux/new-session"
 )
