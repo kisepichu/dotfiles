@@ -1,0 +1,28 @@
+#!/bin/sh
+# prefix f (~/.tmux.conf): pick a tmux pane with fzf and switch to it.
+# fzf matches session:window.pane, the window name, the pane's directory, and the
+# pane title, but not the pane's screen: tmux's default find-window also searches
+# the visible text, so it lists every window whose screen shows the query.
+# The preview shows the pane's screen. Esc switches nothing.
+set -eu
+
+t=$(printf '\t')
+pane=$(
+	tmux list-panes -a -F "#{pane_id}$t#{session_name}:#{window_index}.#{pane_index}$t#{window_name}$t#{pane_current_path}$t#{pane_title}" |
+		awk -F "$t" -v home="$HOME" '
+			{
+				id[NR] = $1; target[NR] = $2; name[NR] = $3; dir[NR] = $4; title[NR] = $5
+				if (dir[NR] == home || index(dir[NR], home "/") == 1)
+					dir[NR] = "~" substr(dir[NR], length(home) + 1)
+				if (length(target[NR]) > w1) w1 = length(target[NR])
+				if (length(name[NR]) > w2) w2 = length(name[NR])
+				if (length(dir[NR]) > w3) w3 = length(dir[NR])
+			}
+			END {
+				fmt = "%s\t%-" w1 "s  %-" w2 "s  %-" w3 "s  %s\n"
+				for (i = 1; i <= NR; i++) printf fmt, id[i], target[i], name[i], dir[i], title[i]
+			}' |
+		fzf --with-shell 'sh -c' --delimiter '\t' --with-nth 2 --accept-nth 1 --reverse \
+			--preview 'tmux capture-pane -ep -t {1}' --preview-window down,50%
+) || exit 0
+tmux switch-client -t "$pane"
