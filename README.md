@@ -254,6 +254,8 @@ cursor-agent login
 
 On macOS, `~/.tmux.conf` sets `PI_FORCE_IMAGE_PROTOCOL=sixel` for everything started inside tmux. omp's default there (Kitty images through tmux passthrough) puts images at the top-left of the screen and leaves pieces behind ([can1357/oh-my-pi#19396](https://github.com/can1357/oh-my-pi/issues/19396)); tmux draws SIXEL itself. New panes pick it up after `tmux source-file ~/.tmux.conf`. Remove the setting once omp chooses SIXEL inside tmux by itself.
 
+`prefix f` in tmux opens an fzf popup over every pane and switches to the one picked. It matches `session:window.pane`, the window name, the pane's directory (`~/repos/foo`), and the pane title, not the pane's screen; the preview shows the screen. tmux's own `find-window` moves to `prefix F`. It matches a substring of the window name, the pane title, or the pane's visible screen, even in windows not on display, and when nothing matches it lists every window.
+
 tmux-resurrect brings panes back after a reboot but not the omp sessions in them. `omp-panes` covers that:
 
 ```bash
