@@ -135,7 +135,7 @@ Run scripts:
 - `run_once_before_20-install-tmux-plugin-manager.sh`
 - `run_onchange_after_27-install-fish-plugins.sh.tmpl`
 - `run_onchange_after_35-install-windows-wezterm-config.sh.tmpl` (WSL, copies the WezTerm config to the Windows host)
-- `run_onchange_after_36-install-windows-glazewm-config.sh.tmpl` (WSL, copies the GlazeWM config and window picker to the Windows host, reloads GlazeWM, and reports missing host setup)
+- `run_onchange_after_36-install-windows-glazewm-config.sh.tmpl` (WSL, copies the GlazeWM config and window picker to the Windows host, reloads GlazeWM when its config changed, restarts the Win key mask when it changed, and reports missing host setup)
 - `run_onchange_after_37-setup-windows-wezterm-ssh.sh.tmpl` (WSL, sets up the SSH path the Windows WezTerm opens WSL with: key, `authorized_keys` line, known_hosts, `Host wsl` in `%USERPROFILE%\.ssh\config`, `instanceIdleTimeout=-1` in `%USERPROFILE%\.wslconfig`)
 - `run_onchange_after_42-install-windows-neru-config.sh.tmpl` (WSL, copies the Neru config to the Windows host, validates it, and reloads a running daemon)
 - `run_after_28-link-docker-cli-plugins.sh.tmpl` (macOS)

@@ -9,16 +9,21 @@ Windows ホストでは [GlazeWM](https://github.com/glzr-io/glazewm) で
 設定は `dot_glzr/glazewm/` にある。chezmoi は Windows ネイティブ以外ではこの
 ディレクトリを無視する (`.chezmoiignore`)。WSL で `chezmoi apply` すると、
 `run_onchange_after_36-install-windows-glazewm-config.sh.tmpl` が次の 5 ファイルを
-`%USERPROFILE%\.glzr\glazewm\` にコピーし、動いている GlazeWM に設定を再読み込み
-させる。5 ファイルのどれかが変わったときだけ再実行される。
+`%USERPROFILE%\.glzr\glazewm\` にコピーする。5 ファイルのどれかが変わったときだけ
+再実行される。GlazeWM が動いていれば、`config.yaml` が変わったときは設定を再読み込み
+させ、`win-key-mask.ahk` が変わったときは GlazeWM の `shell-exec` で起動し直す
+(`#SingleInstance Force` で古いものと入れ替わる)。再読み込みはすべての窓に
+`window_rules` をやり直し、窓が直前のワークスペースへ移ることがあるので
+(下記「GlazeWM 3.10.1 の注意点」)、`config.yaml` が変わらないときはしない。
 
 - `config.yaml`: GlazeWM の設定
 - `window-picker.ahk`: `Win+Space` のウィンドウピッカー (AutoHotkey v2)
 - `window-picker-lib.ahk`: ピッカーの JSON 解析と絞り込み。テストは
   `scripts/test-glazewm-window-picker.sh` (prek のフックとして実行される)
-- `win-key-mask.ahk`: `Win` を使った操作のあとに Start メニューが開くのを防ぐ
-  (下記「Win キーと Start メニュー」)。GlazeWM の `startup_commands` で起動し、
-  GlazeWM が終了すると自分も終了する
+- `win-key-mask.ahk`: `Win` を使った操作のあとに Start メニューが開くのを防ぎ、
+  `Win+数字` を押し続けたときのキーリピートを捨てる (下記「Win キーと Start
+  メニュー」「キーの長押し」)。GlazeWM の `startup_commands` で起動し、GlazeWM が
+  終了すると自分も終了する
 - `display-off.ps1`: 画面を消し、実機のキーかマウスが触られるまで消したままにする
   (下記「ワークスペースとディスプレイ」)。スクリプトはデスクトップに
   ショートカット `display off` を作り、このファイルを指すようにする
@@ -106,12 +111,25 @@ Windows は、`Win` を押してから離すまでにほかのキーが届かな
 全体が重いときにこれが起き、スクリプトを再起動するまで `Win` 単独で Start が
 開いた (KeyHistory で `Keybd hook: no`)。`SendEvent` はフックを外さない。
 
-`chezmoi apply` は GlazeWM の設定を再読み込みするだけで、動いている
-`win-key-mask.ahk` は古いまま残る。変えたあとは GlazeWM を再起動するか、
-`glazewm command shell-exec` で新しいものを起動する (`#SingleInstance Force` で
-古いものと入れ替わる)。
-
 ピッカーは、ほかの窓 (Start を含む) にフォーカスが移ると 0.25 秒以内に閉じる。
+
+### キーの長押し
+
+GlazeWM 3.10.1 は、キーリピートで届く押下でもバインドを実行する。`Win+2` を
+0.5 秒以上押し続けると `focus --workspace 2` が毎秒約 30 回届き、
+`toggle_workspace_on_refocus` によって 2 と直前のワークスペースを往復して画面が
+点滅する。GlazeWM はキーの入力を上限なくためて 1 件ずつ処理するので、切り替えが
+追いつかないと、キーを離したあとも往復が続き、その間に押したキーも後回しになる。
+
+`win-key-mask.ahk` は、`Win+0`〜`9` と `Win+Shift+0`〜`9` を 1 回押すごとに
+1 回だけ GlazeWM に渡す。GlazeWM がキーボードフックを入れたあとで
+`startup_commands` から起動するので、キーは `win-key-mask.ahk` が先に受け取る。
+数字キーを止め、同じ押下を `SendEvent` で GlazeWM に送り直し、数字キーを離す
+まで (`KeyWait`) リピートを捨てる。
+
+`Win+H/J/K/L`、`Win+Shift+H/J/K/L`、`Win+-`/`Win+=` は押し続けて繰り返せるよう、
+対象にしていない。`Win+F` と `Win+Shift+Space` も押し続けると切り替えを繰り返す
+が、対象にしていない。
 
 ## ワークスペースとディスプレイ
 
@@ -247,6 +265,13 @@ taskkill /F /IM glazewm.exe /IM glazewm-watcher.exe
 
 ## GlazeWM 3.10.1 の注意点
 
+- キーリピートでもバインドが動く (上記「キーの長押し」)。
+- `toggle_workspace_on_refocus` が `move --workspace N` にも効く
+  ([glazewm#1397](https://github.com/glzr-io/glazewm/issues/1397))。窓がすでに
+  N にあると、直前のワークスペースへ移る。設定の再読み込みはすべての窓に
+  `window_rules` をやり直すので、ワークスペース 2 の Brave などが直前の
+  ワークスペースへ移る。ルールの行き先のワークスペースを表示しているときに
+  新しい窓を開いたときも同じ。
 - `shell-exec` のプログラムのパスを `"` で囲むと失敗する
   (`command doesn't have an ending "`)。パスは囲まずに書く。スペースを含んでいても、
   GlazeWM が単語を 1 つずつ足しながら実在するファイルを探す。引数は囲んでよい。

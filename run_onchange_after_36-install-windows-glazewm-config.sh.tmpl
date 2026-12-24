@@ -3,9 +3,10 @@
 # WSL: GlazeWM runs on the Windows host and reads
 # %USERPROFILE%\.glzr\glazewm\config.yaml, outside chezmoi's home, so copy the
 # config, the Mod+Space window picker, the Win key mask and the display-off
-# script there, reload GlazeWM and point the Desktop shortcut "display off" at
-# the script. Symlinks into WSL are not usable from Windows. Re-runs whenever
-# one of them changes.
+# script there, reload GlazeWM when the config changed, restart the Win key
+# mask when it changed and point the Desktop shortcut "display off" at the
+# script. Symlinks into WSL are not usable from Windows. Re-runs whenever one
+# of them changes.
 # Also reports missing one-time host setup; see docs/window-manager-windows.md.
 # config.yaml hash: {{ include "dot_glzr/glazewm/config.yaml" | sha256sum }}
 # window-picker.ahk hash: {{ include "dot_glzr/glazewm/window-picker.ahk" | sha256sum }}
@@ -45,8 +46,15 @@ if [ -f "$target_dir/config.yaml" ] && [ ! -e "$target_dir/config.yaml.pre-dotfi
   cp "$target_dir/config.yaml" "$target_dir/config.yaml.pre-dotfiles"
   echo "info: backed up existing $target_dir/config.yaml to config.yaml.pre-dotfiles"
 fi
+config_changed=false
+mask_changed=false
 for file in config.yaml window-picker.ahk window-picker-lib.ahk win-key-mask.ahk display-off.ps1; do
+  cmp -s "$source_dir/$file" "$target_dir/$file" && continue
   cp "$source_dir/$file" "$target_dir/$file"
+  case $file in
+    config.yaml) config_changed=true ;;
+    win-key-mask.ahk) mask_changed=true ;;
+  esac
 done
 echo "info: installed GlazeWM config to $target_dir"
 
@@ -84,14 +92,34 @@ if [ ! -f "$glazewm" ]; then
 # pipefail would report the match as a failure.
 elif ! tasklist.exe /FI "IMAGENAME eq glazewm.exe" /NH </dev/null 2>/dev/null | grep -i '^glazewm\.exe' >/dev/null; then
   echo "info: GlazeWM is not running; it reads the config when it starts"
-# The CLI waits for the WM without a deadline, so bound it in case GlazeWM hangs.
-elif reload=$(timeout 10 "$glazewm" command wm-reload-config </dev/null 2>/dev/null); then
-  case $reload in
-    *'"success":true'*) echo "info: reloaded GlazeWM" ;;
-    *) echo "warning: GlazeWM did not accept the config: $reload" >&2 ;;
-  esac
 else
-  echo "warning: GlazeWM did not answer the reload request; use Reload config in its tray menu" >&2
+  # Reload only for a config change: a reload re-runs every window rule, and
+  # with toggle_workspace_on_refocus GlazeWM 3.10.1 moves a window that is
+  # already on its rule's workspace to the previous one (glazewm#1397).
+  # The CLI waits for the WM without a deadline, so bound it in case GlazeWM hangs.
+  if [ "$config_changed" = false ]; then
+    :
+  elif reload=$(timeout 10 "$glazewm" command wm-reload-config </dev/null 2>/dev/null); then
+    case $reload in
+      *'"success":true'*) echo "info: reloaded GlazeWM" ;;
+      *) echo "warning: GlazeWM did not accept the config: $reload" >&2 ;;
+    esac
+  else
+    echo "warning: GlazeWM did not answer the reload request; use Reload config in its tray menu" >&2
+  fi
+  # A reload leaves the running Win key mask alone. Start the new copy the way
+  # startup_commands does; #SingleInstance Force replaces the old one.
+  if [ "$mask_changed" = false ]; then
+    :
+  elif restart=$(timeout 10 "$glazewm" command shell-exec '%ProgramFiles%\AutoHotkey\v2\AutoHotkey64.exe' \
+    '"%USERPROFILE%\.glzr\glazewm\win-key-mask.ahk"' </dev/null 2>/dev/null); then
+    case $restart in
+      *'"success":true'*) echo "info: restarted win-key-mask.ahk" ;;
+      *) echo "warning: GlazeWM could not start win-key-mask.ahk: $restart" >&2 ;;
+    esac
+  else
+    echo "warning: GlazeWM did not answer; restart GlazeWM to load the new win-key-mask.ahk" >&2
+  fi
 fi
 
 if [ ! -f "$program_files/AutoHotkey/v2/AutoHotkey64.exe" ]; then
