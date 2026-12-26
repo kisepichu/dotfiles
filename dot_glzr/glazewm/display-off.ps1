@@ -1,5 +1,5 @@
-# Turn the displays off and keep them off until a key or mouse input from a
-# real device.
+# Turn the displays off and keep them off until a key press, mouse click or
+# deliberate mouse movement on a real device.
 #
 # GlazeWM sends a synthetic mouse input (SendInput) every time it sets focus,
 # and it sets focus whenever any window opens or closes. Windows counts that
@@ -7,6 +7,20 @@
 # wakes them. Raw input tells the two apart: input from a device carries its
 # device handle, injected input does not. When the displays come back on
 # without device input, this script turns them off again.
+#
+# A stray report from a real device, such as a mouse sensor picking up a few
+# counts of movement from a bump, wakes the displays too, but must not end the
+# script: once it exits, nothing turns the displays off again. Only a key
+# press, a mouse button or wheel, or enough mouse movement within a second
+# counts; a stray report gets the same re-off as an injected input.
+#
+# If the displays keep coming back on (5 times in 10 seconds), someone is
+# probably trying to use the PC with input this script cannot see, such as a
+# remote desktop session, so the script gives up. A wake right after GlazeWM's
+# own input does not count: GlazeWM tags it with dwExtraInfo 6379
+# (FOREGROUND_INPUT_IDENTIFIER in glazewm), and an app that keeps opening and
+# closing windows, such as Unity reloading scripts, makes GlazeWM set focus
+# that often. Giving up then would leave the displays on.
 #
 # Source: dot_glzr/glazewm/display-off.ps1 in the dotfiles repository. From
 # WSL, `chezmoi apply` runs run_onchange_after_36-install-windows-glazewm-config.sh,
@@ -25,25 +39,48 @@ public class DisplayOff : Form {
     struct RAWINPUTDEVICE { public ushort UsagePage; public ushort Usage; public uint Flags; public IntPtr Target; }
     [StructLayout(LayoutKind.Sequential)]
     struct RAWINPUTHEADER { public uint Type; public uint Size; public IntPtr Device; public IntPtr WParam; }
+    [StructLayout(LayoutKind.Explicit)]
+    struct RAWMOUSE {
+        [FieldOffset(0)] public ushort Flags; [FieldOffset(4)] public ushort ButtonFlags; [FieldOffset(6)] public ushort ButtonData;
+        [FieldOffset(8)] public uint RawButtons; [FieldOffset(12)] public int LastX; [FieldOffset(16)] public int LastY; [FieldOffset(20)] public uint ExtraInformation;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    struct RAWKEYBOARD { public ushort MakeCode; public ushort Flags; public ushort Reserved; public ushort VKey; public uint Message; public uint ExtraInformation; }
+    [StructLayout(LayoutKind.Explicit)]
+    struct RAWDATA { [FieldOffset(0)] public RAWMOUSE Mouse; [FieldOffset(0)] public RAWKEYBOARD Keyboard; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct RAWINPUT { public RAWINPUTHEADER Header; public RAWDATA Data; }
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
     struct POWERBROADCAST_SETTING { public Guid PowerSetting; public uint DataLength; public uint Data; }
 
     [DllImport("user32.dll", SetLastError = true)]
     static extern bool RegisterRawInputDevices(RAWINPUTDEVICE[] devices, uint count, uint size);
     [DllImport("user32.dll")]
-    static extern uint GetRawInputData(IntPtr rawInput, uint command, out RAWINPUTHEADER data, ref uint size, uint headerSize);
+    static extern uint GetRawInputData(IntPtr rawInput, uint command, out RAWINPUT data, ref uint size, uint headerSize);
     [DllImport("user32.dll", SetLastError = true)]
     static extern IntPtr RegisterPowerSettingNotification(IntPtr recipient, ref Guid setting, uint flags);
 
     const int WM_INPUT = 0x00FF;
     const int WM_POWERBROADCAST = 0x0218;
     const int PBT_POWERSETTINGCHANGE = 0x8013;
-    const uint RID_HEADER = 0x10000005;
+    const uint RID_INPUT = 0x10000003;
+    const uint RIM_TYPEMOUSE = 0;
+    const uint RIM_TYPEKEYBOARD = 1;
+    const uint GlazeWmInput = 6379;
+    const ushort MOUSE_MOVE_ABSOLUTE = 1;
+    const ushort RI_KEY_BREAK = 1;
+    // Raw mouse counts: about 3 mm at 800 DPI. A bump or sensor noise stays
+    // well below it; moving the mouse to wake the PC passes it within a few
+    // reports.
+    const int WakeMovement = 100;
     const uint RIDEV_INPUTSINK = 0x100;
     static Guid ConsoleDisplayState = new Guid("6FE69556-704A-47A0-8F24-C28D936FDA47");
 
     readonly Timer reoff = new Timer();
     readonly Queue<DateTime> wakes = new Queue<DateTime>();
+    DateTime movementStart;
+    int movement;
+    DateTime glazeWmInputAt;
 
     public void Run() {
         // Mouse (generic desktop page 1, usage 2) and keyboard (usage 6),
@@ -71,22 +108,42 @@ public class DisplayOff : Form {
 
     void DisplayStateChanged(uint state) {
         if (state == 0) { reoff.Stop(); return; }
-        // Safety valve: if the displays keep coming back on, someone is
-        // trying to use the PC and their input is not being recognised.
         var now = DateTime.UtcNow;
-        wakes.Enqueue(now);
-        while (now - wakes.Peek() > TimeSpan.FromSeconds(10)) wakes.Dequeue();
-        if (wakes.Count >= 5) { Application.ExitThread(); return; }
+        // GlazeWM's input wakes the displays about 0.3 seconds after it is
+        // sent. Such a wake is a window changing focus, not someone at the PC.
+        if (now - glazeWmInputAt > TimeSpan.FromSeconds(1)) {
+            // Safety valve: if the displays keep coming back on, someone is
+            // trying to use the PC and their input is not being recognised.
+            wakes.Enqueue(now);
+            while (now - wakes.Peek() > TimeSpan.FromSeconds(10)) wakes.Dequeue();
+            if (wakes.Count >= 5) { Application.ExitThread(); return; }
+        }
         reoff.Stop();
         reoff.Start();
     }
 
+    bool IsDeliberate(RAWINPUT input) {
+        if (input.Header.Type == RIM_TYPEKEYBOARD) {
+            return (input.Data.Keyboard.Flags & RI_KEY_BREAK) == 0;
+        }
+        var mouse = input.Data.Mouse;
+        if (mouse.ButtonFlags != 0 || (mouse.Flags & MOUSE_MOVE_ABSOLUTE) != 0) return true;
+        var now = DateTime.UtcNow;
+        if (now - movementStart > TimeSpan.FromSeconds(1)) { movementStart = now; movement = 0; }
+        movement += Math.Abs(mouse.LastX) + Math.Abs(mouse.LastY);
+        return movement >= WakeMovement;
+    }
+
     protected override void WndProc(ref Message m) {
         if (m.Msg == WM_INPUT) {
-            RAWINPUTHEADER header;
-            uint size = (uint)Marshal.SizeOf(typeof(RAWINPUTHEADER));
-            if (GetRawInputData(m.LParam, RID_HEADER, out header, ref size, size) != uint.MaxValue && header.Device != IntPtr.Zero) {
-                Application.ExitThread();
+            RAWINPUT input;
+            uint size = (uint)Marshal.SizeOf(typeof(RAWINPUT));
+            if (GetRawInputData(m.LParam, RID_INPUT, out input, ref size, (uint)Marshal.SizeOf(typeof(RAWINPUTHEADER))) != uint.MaxValue) {
+                if (input.Header.Device != IntPtr.Zero) {
+                    if (IsDeliberate(input)) Application.ExitThread();
+                } else if (input.Header.Type == RIM_TYPEMOUSE && input.Data.Mouse.ExtraInformation == GlazeWmInput) {
+                    glazeWmInputAt = DateTime.UtcNow;
+                }
             }
         } else if (m.Msg == WM_POWERBROADCAST && m.WParam.ToInt64() == PBT_POWERSETTINGCHANGE) {
             var setting = (POWERBROADCAST_SETTING)Marshal.PtrToStructure(m.LParam, typeof(POWERBROADCAST_SETTING));
